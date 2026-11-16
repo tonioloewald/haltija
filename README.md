@@ -208,6 +208,11 @@ User drags to select UI elements. Selection persists visually until the agent re
 hj select-result                    # Returns selectors, HTML, bounding boxes
 ```
 
+The selection is also copied to the clipboard as soon as you make it: a text summary (with
+`ref` ids an agent can act on) and a schematic of the page with the selection outlined. Paste
+whichever your agent takes; in Claude Code, Ctrl+V pastes the image. The selection bar says
+whether the copy worked. The clipboard needs an https or localhost page.
+
 ### Test Recording
 
 Click record, use your app, get a JSON test:

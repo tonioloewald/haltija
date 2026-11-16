@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **The selection tool copies what you select to the clipboard.** The selection's text (with
+  `ref` ids) and a schematic of the viewport with the selection outlined go on the clipboard as
+  one item, and the selection bar shows whether the copy worked ("📋 copied"). Before this, Send
+  reached only an agent tab in the desktop app, and most agents run somewhere else.
+
 ## 1.13.2 (2026-11-10)
 
 ### Added

@@ -5610,7 +5610,7 @@ export const COMPONENT_JS: string = `(() => {
     }
     return out;
   }
-  function renderMapSchematic(map, canvases = [], banner, fullPage = false, layoutMode = "auto") {
+  function renderMapSchematic(map, canvases = [], banner, fullPage = false, layoutMode = "auto", extra = {}) {
     const PAD = 8;
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const records = map.source === "tosi-agent" ? map.wiring || [] : toFloorplanRecords(map.nodes || [], canvases).map((r) => r.ref ? { ...r, ref: \`@\${r.ref}\` } : r);
@@ -5621,7 +5621,7 @@ export const COMPONENT_JS: string = `(() => {
     const BANNER_H = banner ? 26 : 0;
     const bannerSvg = (width) => banner ? \`<rect x="0" y="0" width="\${width}" height="\${BANNER_H}" fill="#7f1d1d"/>\` + \`<text x="\${PAD}" y="17" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="bold" fill="#fee2e2">\${esc(banner)}</text>\` : "";
     if (geometric) {
-      const within = fullPage ? undefined : { x: window.scrollX, y: window.scrollY, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) };
+      const within = fullPage ? undefined : extra.within || { x: window.scrollX, y: window.scrollY, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) };
       const result = schematic({ wiring: records, ...map.source === "tosi-agent" ? {} : { introspected: true } }, { within, targetSize: 0, pad: PAD, maxCaption: 200, refStyle: "pill" });
       const w = Number(/\\bwidth="([\\d.]+)"/.exec(result.svg)?.[1] || 0);
       const h = Number(/\\bheight="([\\d.]+)"/.exec(result.svg)?.[1] || 0);
@@ -5632,7 +5632,9 @@ export const COMPONENT_JS: string = `(() => {
         const bannerW = bannerCtx ? Math.ceil(bannerCtx.measureText(banner).width) + PAD * 2 : 0;
         const width = Math.max(Math.ceil(w), bannerW);
         const height = Math.ceil(h + BANNER_H);
-        const svg = \`<?xml version="1.0" encoding="UTF-8"?>\` + \`<svg xmlns="http://www.w3.org/2000/svg" width="\${width}" height="\${height}" viewBox="0 0 \${width} \${height}">\` + \`<rect width="\${width}" height="\${height}" fill="#ffffff"/>\` + bannerSvg(width) + result.svg.replace("<svg ", \`<svg x="0" y="\${BANNER_H}" \`) + \`</svg>\`;
+        const hl = extra.highlight?.rect;
+        const inner = hl ? result.svg.replace(/<\\/svg>$/, \`<rect x="\${hl.x}" y="\${hl.y}" width="\${hl.width}" height="\${hl.height}" fill="rgba(99,102,241,0.12)" stroke="#6366f1" stroke-width="3" stroke-dasharray="8 4"/></svg>\`) : result.svg;
+        const svg = \`<?xml version="1.0" encoding="UTF-8"?>\` + \`<svg xmlns="http://www.w3.org/2000/svg" width="\${width}" height="\${height}" viewBox="0 0 \${width} \${height}">\` + \`<rect width="\${width}" height="\${height}" fill="#ffffff"/>\` + bannerSvg(width) + inner.replace("<svg ", \`<svg x="0" y="\${BANNER_H}" \`) + \`</svg>\`;
         return { svg, width, height, layout: "geometric", boundsCoverage, ...result.note ? { note: result.note } : {} };
       }
     }
@@ -5690,8 +5692,9 @@ export const COMPONENT_JS: string = `(() => {
       const m = measure(b);
       const w = depth === 0 && uniformW ? uniformW : m.w;
       const fill = b.colors?.bg || ["#f8fafc", "#eef2f7", "#e6ecf3", "#dde5ee"][Math.min(depth, 3)];
-      const stroke = b.colors?.border || (b.colors ? "rgba(0,0,0,.15)" : "#94a3b8");
-      parts.push(\`<rect x="\${x}" y="\${y}" width="\${w}" height="\${m.h}" rx="4" fill="\${fill}" stroke="\${stroke}" stroke-width="1"/>\`);
+      const selected = !!b.handle && !!extra.highlight?.refs.includes(b.handle.slice(1));
+      const stroke = selected ? "#6366f1" : b.colors?.border || (b.colors ? "rgba(0,0,0,.15)" : "#94a3b8");
+      parts.push(\`<rect x="\${x}" y="\${y}" width="\${w}" height="\${m.h}" rx="4" fill="\${fill}" stroke="\${stroke}" stroke-width="\${selected ? 3 : 1}"/>\`);
       if (b.contrastFail)
         parts.push(\`<rect x="\${x}" y="\${y}" width="4" height="\${m.h}" fill="#dc2626"/>\`);
       const fg = b.colors?.fg || "#0f172a";
@@ -8433,7 +8436,68 @@ export const COMPONENT_JS: string = `(() => {
         selectBtn.classList.add("has-selection");
         selectBtn.setAttribute("title", "Selection ready - click to clear");
       }
+      const copied = this.copySelectionToClipboard(savedRegion);
       this.createSelectionIndicator(savedRegion, elements.length);
+      const indicator = this.selectionIndicator;
+      copied.then((what) => {
+        if (this.selectionIndicator !== indicator)
+          return;
+        this.selectionCopyChip?.replaceChildren(what ? "\\uD83D\\uDCCB copied" : "\\uD83D\\uDCCB not copied");
+        this.selectionCopyChip?.setAttribute("title", what === "both" ? "The selection is on your clipboard: its text, and a schematic of the page with it outlined. Paste the text, or paste the image (Ctrl+V in Claude Code)." : what === "text" ? "The selection's text is on your clipboard. The schematic could not be copied in this browser." : "This page cannot write to the clipboard (it needs https or localhost, and the browser's permission).");
+        this.showSubtitle(what === "both" ? "Copied the selection's text and a schematic to the clipboard" : what === "text" ? "Copied the selection's text to the clipboard (no schematic)" : "Could not copy the selection to the clipboard", 2500);
+      });
+    }
+    selectionCopyChip = null;
+    formatSelectionText() {
+      const elements = this.selectionResult?.elements || [];
+      const maxElements = 15;
+      const elementSummary = elements.slice(0, maxElements).map((el, i) => {
+        const ref = el.ref ? \`(ref:\${el.ref})\` : "";
+        const text = el.text ? \`"\${el.text.slice(0, 30)}\${el.text.length > 30 ? "..." : ""}"\` : "";
+        const desc = text || \`<\${el.tagName}>\`;
+        return \`  \${i + 1}. \${ref} \${desc} → \${el.selector}\`;
+      }).join(\`
+\`);
+      const moreText = elements.length > maxElements ? \`
+  ... +\${elements.length - maxElements} more\` : "";
+      return \`Selection from "\${document.title}" (\${window.location.href}):
+
+\${elementSummary}\${moreText}\`;
+    }
+    copySelectionToClipboard(region) {
+      const text = this.formatSelectionText();
+      const clipboard = navigator.clipboard;
+      if (!clipboard)
+        return Promise.resolve(null);
+      const writeText = () => clipboard.writeText(text).then(() => "text", () => null);
+      if (typeof ClipboardItem === "undefined" || !clipboard.write)
+        return writeText();
+      const { scrollX: sx, scrollY: sy } = window;
+      let png;
+      try {
+        const map = buildAffordanceMap();
+        const { svg, width, height } = renderMapSchematic(map, collectCanvasThumbnails(), undefined, false, "auto", {
+          within: { x: sx, y: sy, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) },
+          highlight: {
+            rect: { x: region.x + sx, y: region.y + sy, width: region.width, height: region.height },
+            refs: (this.selectionResult?.elements || []).map((e) => e.ref)
+          }
+        });
+        png = rasterizeSchematic(svg, width, height, 1).then(({ image }) => {
+          const bin = atob(image.slice(image.indexOf(",") + 1));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0;i < bin.length; i++)
+            bytes[i] = bin.charCodeAt(i);
+          return new Blob([bytes], { type: "image/png" });
+        });
+      } catch (err) {
+        png = Promise.reject(err);
+      }
+      png.catch(() => {});
+      return clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "image/png": png })]).then(() => "both", (err) => {
+        console.warn(\`\${LOG_PREFIX} Could not copy the selection's schematic, copying its text only:\`, err);
+        return writeText();
+      });
     }
     createSelectionIndicator(region, elementCount) {
       this.selectionIndicator?.remove();
@@ -8487,7 +8551,7 @@ export const COMPONENT_JS: string = `(() => {
       position: relative;
     \`;
       sendBtn.textContent = "\\uD83E\\uDD16 Send ▾";
-      sendBtn.title = "Send selection to agent";
+      sendBtn.title = "Send selection to an agent tab in the Haltija app (it is also on your clipboard)";
       sendBtn.onclick = (e) => {
         e.stopPropagation();
         this.showAgentPicker(sendBtn, "selection");
@@ -8506,7 +8570,13 @@ export const COMPONENT_JS: string = `(() => {
       clearBtn.textContent = "✕";
       clearBtn.title = "Clear selection";
       clearBtn.onclick = () => this.clearSelection();
+      const copyChip = document.createElement("div");
+      copyChip.className = "haltija-selection-copied";
+      copyChip.style.cssText = label.style.cssText + "background: #334155; cursor: default;";
+      copyChip.textContent = "\\uD83D\\uDCCB copying…";
+      this.selectionCopyChip = copyChip;
       buttonBar.appendChild(label);
+      buttonBar.appendChild(copyChip);
       buttonBar.appendChild(sendBtn);
       buttonBar.appendChild(clearBtn);
       indicator.appendChild(buttonBar);
@@ -8707,21 +8777,7 @@ export const COMPONENT_JS: string = `(() => {
         return;
       }
       const serverUrl2 = this.serverUrl.replace("ws://", "http://").replace("wss://", "https://").replace("/ws/browser", "");
-      const elements = this.selectionResult.elements;
-      const maxElements = 15;
-      const shown = elements.slice(0, maxElements);
-      const elementSummary = shown.map((el, i) => {
-        const ref = el.ref ? \`(ref:\${el.ref})\` : "";
-        const text = el.text ? \`"\${el.text.slice(0, 30)}\${el.text.length > 30 ? "..." : ""}"\` : "";
-        const desc = text || \`<\${el.tagName}>\`;
-        return \`  \${i + 1}. \${ref} \${desc} → \${el.selector}\`;
-      }).join(\`
-\`);
-      const moreText = elements.length > maxElements ? \`
-  ... +\${elements.length - maxElements} more\` : "";
-      const messageText = \`Selection from "\${document.title}" (\${window.location.href}):
-
-\${elementSummary}\${moreText}\`;
+      const messageText = this.formatSelectionText();
       try {
         const response = await fetch(\`\${serverUrl2}/selection/send\`, {
           method: "POST",

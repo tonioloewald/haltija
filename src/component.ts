@@ -2226,6 +2226,9 @@ function renderMapSchematic(
   banner?: string,
   fullPage = false,
   layoutMode: 'auto' | 'geometric' | 'structural' = 'auto',
+  // The selection tool's copy: draw the viewport as it was when the user selected (`within`, page
+  // coordinates) and outline what they selected (`highlight`).
+  extra: { within?: { x: number; y: number; width: number; height: number }; highlight?: { rect: { x: number; y: number; width: number; height: number }; refs: string[] } } = {},
 ): { svg: string; width: number; height: number; layout: 'geometric' | 'structural'; boundsCoverage: string; note?: string } {
   const PAD = 8
   const esc = (s: string) =>
@@ -2261,7 +2264,7 @@ function renderMapSchematic(
     // screen is also what the question is usually about.
     const within = fullPage
       ? undefined
-      : { x: window.scrollX, y: window.scrollY, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) }
+      : extra.within || { x: window.scrollX, y: window.scrollY, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) }
     // targetSize 0: the target-size audit is haltija's, computed with DOM access (the inline
     // exception needs computed display and sibling text nodes), and rides each record as a flag.
     // maxCaption 200: the default 36 truncated paragraphs in boxes wide enough for the whole line.
@@ -2283,12 +2286,17 @@ function renderMapSchematic(
       const bannerW = bannerCtx ? Math.ceil(bannerCtx.measureText(banner!).width) + PAD * 2 : 0
       const width = Math.max(Math.ceil(w), bannerW)
       const height = Math.ceil(h + BANNER_H)
+      // floorplan's svg is in page coordinates (its viewBox is `within`), so the outline goes inside it.
+      const hl = extra.highlight?.rect
+      const inner = hl
+        ? result.svg.replace(/<\/svg>$/, `<rect x="${hl.x}" y="${hl.y}" width="${hl.width}" height="${hl.height}" fill="rgba(99,102,241,0.12)" stroke="#6366f1" stroke-width="3" stroke-dasharray="8 4"/></svg>`)
+        : result.svg
       const svg =
         `<?xml version="1.0" encoding="UTF-8"?>` +
         `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
         `<rect width="${width}" height="${height}" fill="#ffffff"/>` +
         bannerSvg(width) +
-        result.svg.replace('<svg ', `<svg x="0" y="${BANNER_H}" `) +
+        inner.replace('<svg ', `<svg x="0" y="${BANNER_H}" `) +
         `</svg>`
       // floorplan's `note` is what the drawing can't be trusted to say. With `introspected` asserted
       // on the DOM tier it no longer fires falsely there, so it is passed on as-is.
@@ -2352,8 +2360,9 @@ function renderMapSchematic(
     const m = measure(b)
     const w = depth === 0 && uniformW ? uniformW : m.w
     const fill = b.colors?.bg || ['#f8fafc', '#eef2f7', '#e6ecf3', '#dde5ee'][Math.min(depth, 3)]
-    const stroke = b.colors?.border || (b.colors ? 'rgba(0,0,0,.15)' : '#94a3b8')
-    parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${m.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`)
+    const selected = !!b.handle && !!extra.highlight?.refs.includes(b.handle.slice(1))
+    const stroke = selected ? '#6366f1' : b.colors?.border || (b.colors ? 'rgba(0,0,0,.15)' : '#94a3b8')
+    parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${m.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${selected ? 3 : 1}"/>`)
     if (b.contrastFail) parts.push(`<rect x="${x}" y="${y}" width="4" height="${m.h}" fill="#dc2626"/>`)
     const fg = b.colors?.fg || '#0f172a'
     const head = headOf(b)
@@ -6147,8 +6156,84 @@ export class DevChannel extends HTMLElement {
       selectBtn.setAttribute('title', 'Selection ready - click to clear')
     }
 
+    // Before the indicator exists, so the schematic doesn't draw it; and still inside the mouseup,
+    // which is the user activation the clipboard requires.
+    const copied = this.copySelectionToClipboard(savedRegion)
+
     // Create persistent selection indicator that stays until agent retrieves or user clears
     this.createSelectionIndicator(savedRegion, elements.length)
+    const indicator = this.selectionIndicator
+    copied.then((what) => {
+      if (this.selectionIndicator !== indicator) return
+      this.selectionCopyChip?.replaceChildren(what ? '📋 copied' : '📋 not copied')
+      this.selectionCopyChip?.setAttribute('title', what === 'both'
+        ? 'The selection is on your clipboard: its text, and a schematic of the page with it outlined. Paste the text, or paste the image (Ctrl+V in Claude Code).'
+        : what === 'text'
+          ? 'The selection\'s text is on your clipboard. The schematic could not be copied in this browser.'
+          : 'This page cannot write to the clipboard (it needs https or localhost, and the browser\'s permission).')
+      this.showSubtitle(what === 'both'
+        ? 'Copied the selection\'s text and a schematic to the clipboard'
+        : what === 'text' ? 'Copied the selection\'s text to the clipboard (no schematic)' : 'Could not copy the selection to the clipboard', 2500)
+    })
+  }
+
+  private selectionCopyChip: HTMLElement | null = null
+
+  /** The selection as text: concise for humans, (ref:N) for agent targeting. */
+  private formatSelectionText(): string {
+    const elements = this.selectionResult?.elements || []
+    const maxElements = 15
+    const elementSummary = elements.slice(0, maxElements).map((el, i) => {
+      const ref = el.ref ? `(ref:${el.ref})` : ''
+      const text = el.text ? `"${el.text.slice(0, 30)}${el.text.length > 30 ? '...' : ''}"` : ''
+      // Build description: prefer text content, fall back to tag name
+      const desc = text || `<${el.tagName}>`
+      return `  ${i + 1}. ${ref} ${desc} → ${el.selector}`
+    }).join('\n')
+    const moreText = elements.length > maxElements ? `\n  ... +${elements.length - maxElements} more` : ''
+    return `Selection from "${document.title}" (${window.location.href}):\n\n${elementSummary}${moreText}`
+  }
+
+  /**
+   * Put the selection on the clipboard: its text, and a schematic of the viewport with the
+   * selection outlined, as one item so a paste target takes whichever flavour it reads. Most
+   * agents are not in a haltija tab, so this is how a selection reaches them. Resolves to what
+   * was copied. The ClipboardItem is built synchronously, with the image as a promise, because
+   * the write must start inside the user's gesture and rasterizing is async.
+   */
+  private copySelectionToClipboard(region: { x: number; y: number; width: number; height: number }): Promise<'both' | 'text' | null> {
+    const text = this.formatSelectionText()
+    const clipboard = navigator.clipboard
+    if (!clipboard) return Promise.resolve(null)
+    const writeText = () => clipboard.writeText(text).then(() => 'text' as const, () => null)
+    if (typeof ClipboardItem === 'undefined' || !clipboard.write) return writeText()
+    const sx = window.scrollX, sy = window.scrollY
+    let png: Promise<Blob>
+    try {
+      const map = buildAffordanceMap()
+      const { svg, width, height } = renderMapSchematic(map, collectCanvasThumbnails(), undefined, false, 'auto', {
+        within: { x: sx, y: sy, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) },
+        highlight: {
+          rect: { x: region.x + sx, y: region.y + sy, width: region.width, height: region.height },
+          refs: (this.selectionResult?.elements || []).map((e) => e.ref),
+        },
+      })
+      png = rasterizeSchematic(svg, width, height, 1).then(({ image }) => {
+        const bin = atob(image.slice(image.indexOf(',') + 1))
+        const bytes = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+        return new Blob([bytes], { type: 'image/png' })
+      })
+    } catch (err) {
+      png = Promise.reject(err)
+    }
+    png.catch(() => {}) // a failed image is reported through the write below
+    return clipboard
+      .write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'image/png': png })])
+      .then(() => 'both' as const, (err) => {
+        console.warn(`${LOG_PREFIX} Could not copy the selection's schematic, copying its text only:`, err)
+        return writeText()
+      })
   }
 
   private createSelectionIndicator(
@@ -6215,7 +6300,7 @@ export class DevChannel extends HTMLElement {
       position: relative;
     `
     sendBtn.textContent = '🤖 Send ▾'
-    sendBtn.title = 'Send selection to agent'
+    sendBtn.title = 'Send selection to an agent tab in the Haltija app (it is also on your clipboard)'
     sendBtn.onclick = (e) => {
       e.stopPropagation()
       this.showAgentPicker(sendBtn, 'selection')
@@ -6237,7 +6322,15 @@ export class DevChannel extends HTMLElement {
     clearBtn.title = 'Clear selection'
     clearBtn.onclick = () => this.clearSelection()
 
+    // Says what copySelectionToClipboard did, once it has done it.
+    const copyChip = document.createElement('div')
+    copyChip.className = 'haltija-selection-copied'
+    copyChip.style.cssText = label.style.cssText + 'background: #334155; cursor: default;'
+    copyChip.textContent = '📋 copying…'
+    this.selectionCopyChip = copyChip
+
     buttonBar.appendChild(label)
+    buttonBar.appendChild(copyChip)
     buttonBar.appendChild(sendBtn)
     buttonBar.appendChild(clearBtn)
     indicator.appendChild(buttonBar)
@@ -6490,21 +6583,8 @@ export class DevChannel extends HTMLElement {
 
     const serverUrl = this.serverUrl.replace('ws://', 'http://').replace('wss://', 'https://').replace('/ws/browser', '')
     
-    // Format selection as message with refs for agent use
-    const elements = this.selectionResult.elements
-    const maxElements = 15
-    const shown = elements.slice(0, maxElements)
-    
-    const elementSummary = shown.map((el, i) => {
-      const ref = el.ref ? `(ref:${el.ref})` : ''
-      const text = el.text ? `"${el.text.slice(0, 30)}${el.text.length > 30 ? '...' : ''}"` : ''
-      // Build description: prefer text content, fall back to tag name
-      const desc = text || `<${el.tagName}>`
-      return `  ${i + 1}. ${ref} ${desc} → ${el.selector}`
-    }).join('\n')
-    
-    const moreText = elements.length > maxElements ? `\n  ... +${elements.length - maxElements} more` : ''
-    const messageText = `Selection from "${document.title}" (${window.location.href}):\n\n${elementSummary}${moreText}`
+    // The same text the clipboard got, with refs for agent use
+    const messageText = this.formatSelectionText()
 
     try {
       const response = await fetch(`${serverUrl}/selection/send`, {
