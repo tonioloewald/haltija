@@ -4879,18 +4879,21 @@
         selectBtn.classList.add("has-selection");
         selectBtn.setAttribute("title", "Selection ready - click to clear");
       }
-      const copied = this.copySelectionToClipboard(savedRegion);
+      this.selectionScroll = { x: window.scrollX, y: window.scrollY };
       this.createSelectionIndicator(savedRegion, elements.length);
+    }
+    selectionScroll = { x: 0, y: 0 };
+    copySelection(btn, region) {
       const indicator = this.selectionIndicator;
-      copied.then((what) => {
+      btn.textContent = "\uD83D\uDCCB Copying…";
+      this.copySelectionToClipboard(region).then((what) => {
         if (this.selectionIndicator !== indicator)
           return;
-        this.selectionCopyChip?.replaceChildren(what ? "\uD83D\uDCCB copied" : "\uD83D\uDCCB not copied");
-        this.selectionCopyChip?.setAttribute("title", what === "both" ? "The selection is on your clipboard: its text, and a schematic of the page with it outlined. Paste the text, or paste the image (Ctrl+V in Claude Code)." : what === "text" ? "The selection's text is on your clipboard. The schematic could not be copied in this browser." : "This page cannot write to the clipboard (it needs https or localhost, and the browser's permission).");
+        btn.textContent = what ? "\uD83D\uDCCB Copied" : "\uD83D\uDCCB Not copied";
+        btn.title = what === "both" ? "On your clipboard: the selection's text, and a schematic of the page with it outlined. Paste the text, or paste the image (Ctrl+V in Claude Code). Click to copy again." : what === "text" ? "The selection's text is on your clipboard. The schematic could not be copied in this browser." : "This page cannot write to the clipboard (it needs https or localhost, and the browser's permission).";
         this.showSubtitle(what === "both" ? "Copied the selection's text and a schematic to the clipboard" : what === "text" ? "Copied the selection's text to the clipboard (no schematic)" : "Could not copy the selection to the clipboard", 2500);
       });
     }
-    selectionCopyChip = null;
     formatSelectionText() {
       const elements = this.selectionResult?.elements || [];
       const maxElements = 15;
@@ -4915,10 +4918,19 @@ ${elementSummary}${moreText}`;
       const writeText = () => clipboard.writeText(text).then(() => "text", () => null);
       if (typeof ClipboardItem === "undefined" || !clipboard.write)
         return writeText();
-      const { scrollX: sx, scrollY: sy } = window;
+      const { x: sx, y: sy } = this.selectionScroll;
       let png;
       try {
-        const map = buildAffordanceMap();
+        const indicator = this.selectionIndicator;
+        if (indicator)
+          indicator.style.display = "none";
+        let map;
+        try {
+          map = buildAffordanceMap();
+        } finally {
+          if (indicator)
+            indicator.style.display = "";
+        }
         const { svg, width, height } = renderMapSchematic(map, collectCanvasThumbnails(), undefined, false, "auto", {
           within: { x: sx, y: sy, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) },
           highlight: {
@@ -4994,7 +5006,7 @@ ${elementSummary}${moreText}`;
       position: relative;
     `;
       sendBtn.textContent = "\uD83E\uDD16 Send ▾";
-      sendBtn.title = "Send selection to an agent tab in the Haltija app (it is also on your clipboard)";
+      sendBtn.title = "Send selection to an agent tab in the Haltija app";
       sendBtn.onclick = (e) => {
         e.stopPropagation();
         this.showAgentPicker(sendBtn, "selection");
@@ -5013,13 +5025,17 @@ ${elementSummary}${moreText}`;
       clearBtn.textContent = "✕";
       clearBtn.title = "Clear selection";
       clearBtn.onclick = () => this.clearSelection();
-      const copyChip = document.createElement("div");
-      copyChip.className = "haltija-selection-copied";
-      copyChip.style.cssText = label.style.cssText + "background: #334155; cursor: default;";
-      copyChip.textContent = "\uD83D\uDCCB copying…";
-      this.selectionCopyChip = copyChip;
+      const copyBtn = document.createElement("div");
+      copyBtn.className = "haltija-selection-copy";
+      copyBtn.style.cssText = label.style.cssText + "background: #0ea5e9;";
+      copyBtn.textContent = "\uD83D\uDCCB Copy";
+      copyBtn.title = "Copy the selection's text and a schematic of the page with it outlined";
+      copyBtn.onclick = (e) => {
+        e.stopPropagation();
+        this.copySelection(copyBtn, region);
+      };
       buttonBar.appendChild(label);
-      buttonBar.appendChild(copyChip);
+      buttonBar.appendChild(copyBtn);
       buttonBar.appendChild(sendBtn);
       buttonBar.appendChild(clearBtn);
       indicator.appendChild(buttonBar);

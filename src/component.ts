@@ -6156,28 +6156,33 @@ export class DevChannel extends HTMLElement {
       selectBtn.setAttribute('title', 'Selection ready - click to clear')
     }
 
-    // Before the indicator exists, so the schematic doesn't draw it; and still inside the mouseup,
-    // which is the user activation the clipboard requires.
-    const copied = this.copySelectionToClipboard(savedRegion)
+    // The viewport as the user saw it when selecting: the schematic draws that, whenever Copy is clicked.
+    this.selectionScroll = { x: window.scrollX, y: window.scrollY }
 
     // Create persistent selection indicator that stays until agent retrieves or user clears
     this.createSelectionIndicator(savedRegion, elements.length)
+  }
+
+  private selectionScroll = { x: 0, y: 0 }
+
+  /** The Copy button: copy, then say what was copied, on the button and in a subtitle. */
+  private copySelection(btn: HTMLElement, region: { x: number; y: number; width: number; height: number }) {
     const indicator = this.selectionIndicator
-    copied.then((what) => {
+    btn.textContent = '📋 Copying…'
+    this.copySelectionToClipboard(region).then((what) => {
       if (this.selectionIndicator !== indicator) return
-      this.selectionCopyChip?.replaceChildren(what ? '📋 copied' : '📋 not copied')
-      this.selectionCopyChip?.setAttribute('title', what === 'both'
-        ? 'The selection is on your clipboard: its text, and a schematic of the page with it outlined. Paste the text, or paste the image (Ctrl+V in Claude Code).'
+      btn.textContent = what ? '📋 Copied' : '📋 Not copied'
+      btn.title = what === 'both'
+        ? 'On your clipboard: the selection\'s text, and a schematic of the page with it outlined. Paste the text, or paste the image (Ctrl+V in Claude Code). Click to copy again.'
         : what === 'text'
           ? 'The selection\'s text is on your clipboard. The schematic could not be copied in this browser.'
-          : 'This page cannot write to the clipboard (it needs https or localhost, and the browser\'s permission).')
+          : 'This page cannot write to the clipboard (it needs https or localhost, and the browser\'s permission).'
       this.showSubtitle(what === 'both'
         ? 'Copied the selection\'s text and a schematic to the clipboard'
         : what === 'text' ? 'Copied the selection\'s text to the clipboard (no schematic)' : 'Could not copy the selection to the clipboard', 2500)
     })
   }
 
-  private selectionCopyChip: HTMLElement | null = null
 
   /** The selection as text: concise for humans, (ref:N) for agent targeting. */
   private formatSelectionText(): string {
@@ -6207,10 +6212,18 @@ export class DevChannel extends HTMLElement {
     if (!clipboard) return Promise.resolve(null)
     const writeText = () => clipboard.writeText(text).then(() => 'text' as const, () => null)
     if (typeof ClipboardItem === 'undefined' || !clipboard.write) return writeText()
-    const sx = window.scrollX, sy = window.scrollY
+    const { x: sx, y: sy } = this.selectionScroll
     let png: Promise<Blob>
     try {
-      const map = buildAffordanceMap()
+      // The selection bar is on the page; keep it out of the map it is about to draw.
+      const indicator = this.selectionIndicator
+      if (indicator) indicator.style.display = 'none'
+      let map: any
+      try {
+        map = buildAffordanceMap()
+      } finally {
+        if (indicator) indicator.style.display = ''
+      }
       const { svg, width, height } = renderMapSchematic(map, collectCanvasThumbnails(), undefined, false, 'auto', {
         within: { x: sx, y: sy, width: Math.max(1, window.innerWidth), height: Math.max(1, window.innerHeight) },
         highlight: {
@@ -6300,7 +6313,7 @@ export class DevChannel extends HTMLElement {
       position: relative;
     `
     sendBtn.textContent = '🤖 Send ▾'
-    sendBtn.title = 'Send selection to an agent tab in the Haltija app (it is also on your clipboard)'
+    sendBtn.title = 'Send selection to an agent tab in the Haltija app'
     sendBtn.onclick = (e) => {
       e.stopPropagation()
       this.showAgentPicker(sendBtn, 'selection')
@@ -6322,15 +6335,19 @@ export class DevChannel extends HTMLElement {
     clearBtn.title = 'Clear selection'
     clearBtn.onclick = () => this.clearSelection()
 
-    // Says what copySelectionToClipboard did, once it has done it.
-    const copyChip = document.createElement('div')
-    copyChip.className = 'haltija-selection-copied'
-    copyChip.style.cssText = label.style.cssText + 'background: #334155; cursor: default;'
-    copyChip.textContent = '📋 copying…'
-    this.selectionCopyChip = copyChip
+    // Copy to the clipboard: for agents that are not in a Haltija tab, which is most of them.
+    const copyBtn = document.createElement('div')
+    copyBtn.className = 'haltija-selection-copy'
+    copyBtn.style.cssText = label.style.cssText + 'background: #0ea5e9;'
+    copyBtn.textContent = '📋 Copy'
+    copyBtn.title = 'Copy the selection\'s text and a schematic of the page with it outlined'
+    copyBtn.onclick = (e) => {
+      e.stopPropagation()
+      this.copySelection(copyBtn, region)
+    }
 
     buttonBar.appendChild(label)
-    buttonBar.appendChild(copyChip)
+    buttonBar.appendChild(copyBtn)
     buttonBar.appendChild(sendBtn)
     buttonBar.appendChild(clearBtn)
     indicator.appendChild(buttonBar)
