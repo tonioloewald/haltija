@@ -369,6 +369,30 @@ test.describe('haltija-dev CLI', () => {
     expect(await page.evaluate(() => (window as any).pk.dx)).toBeGreaterThan(30)
   })
 
+  test('assert attribute checks the attribute, and an unknown assertion type fails (#5866)', async ({ page }) => {
+    await injectDevChannel(page)
+    await page.evaluate(() => {
+      const b = document.createElement('button')
+      b.id = 'attrbtn'
+      b.setAttribute('aria-pressed', 'true')
+      b.disabled = true
+      document.body.appendChild(b)
+    })
+    const run = async (assertion: Record<string, unknown>) => {
+      const res = await fetch(`${SERVER_URL}/test/run`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ test: { version: 1, name: 'assert', url: page.url(), steps: [{ action: 'assert', assertion }] } }),
+      }).then((r) => r.json())
+      return res.passed as boolean
+    }
+    expect(await run({ type: 'attribute', selector: '#attrbtn', name: 'disabled' })).toBe(true)
+    expect(await run({ type: 'attribute', selector: '#attrbtn', name: 'aria-pressed', value: 'true' })).toBe(true)
+    // Before #5866 each of these PASSED: `attribute` had no case, and nothing failed an unknown type.
+    expect(await run({ type: 'attribute', selector: '#attrbtn', name: 'aria-pressed', value: 'false' })).toBe(false)
+    expect(await run({ type: 'attribute', selector: '#attrbtn', name: 'hidden' })).toBe(false)
+    expect(await run({ type: 'exsits', selector: '#attrbtn' })).toBe(false)
+  })
+
   test('REST click reaches a POINTER-only control, in a browser\'s event order (#3382)', async ({ page }) => {
     await injectDevChannel(page)
     // Activates on pointerdown/pointerup alone, as many widget libraries do, and cancels pointerdown,

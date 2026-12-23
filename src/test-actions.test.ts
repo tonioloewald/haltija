@@ -15,7 +15,7 @@
 import { describe, it, expect } from 'bun:test'
 import { readFileSync, readdirSync } from 'fs'
 import { join } from 'path'
-import { TEST_STEP_ACTIONS, TEST_ACTIONS, staticStepIssue, isTestStepAction, isKnownStepAction, resolveStepAction, deprecationNotice, DEPRECATED_ACTION_ALIASES } from './test-actions'
+import { TEST_STEP_ACTIONS, TEST_ACTIONS, ASSERTION_TYPE_NAMES, staticStepIssue, isTestStepAction, isKnownStepAction, resolveStepAction, deprecationNotice, DEPRECATED_ACTION_ALIASES } from './test-actions'
 
 const SERVER_SRC = readFileSync(join(import.meta.dir, 'server.ts'), 'utf-8')
 
@@ -26,8 +26,7 @@ const SERVER_SRC = readFileSync(join(import.meta.dir, 'server.ts'), 'utf-8')
  * sweep up unrelated switches AND the nested `case 'eval'` that lives inside the assert handler —
  * a check whose findings name the wrong thing is worse than none.
  */
-function runnerActions(): string[] {
-  const marker = 'switch (step.action)'
+function runnerActions(marker = 'switch (step.action)'): string[] {
   const start = SERVER_SRC.indexOf(marker)
   if (start === -1) throw new Error('runner switch not found — this guard has gone stale')
   const open = SERVER_SRC.indexOf('{', start)
@@ -80,6 +79,36 @@ describe('the runner and the published action list agree', () => {
     const missing = TEST_STEP_ACTIONS.filter((a) => !cases.includes(a))
     expect(missing).toEqual([])
     expect(cases).toContain('drag')
+  })
+})
+
+// The same agreement for assertion types (#5866). The assert switch had no default, so a type with
+// no case PASSED: `attribute` was documented and never checked anything.
+const runnerAssertions = () => runnerActions('switch (assertion.type)')
+
+describe('the runner and the published assertion types agree (#5866)', () => {
+  it('finds the assertion switch and a plausible number of cases', () => {
+    expect(runnerAssertions().length).toBeGreaterThan(8)
+    expect(runnerAssertions()).toContain('exists')
+  })
+
+  it('every type the runner checks is published, and every published type is checked', () => {
+    expect(runnerAssertions().filter((t) => !ASSERTION_TYPE_NAMES.includes(t as never))).toEqual([])
+    expect(ASSERTION_TYPE_NAMES.filter((t) => !runnerAssertions().includes(t))).toEqual([])
+    expect(runnerAssertions()).toContain('attribute')
+  })
+
+  it('an unknown type fails in the runner: the switch has a default', () => {
+    const start = SERVER_SRC.indexOf('switch (assertion.type)')
+    const next = SERVER_SRC.indexOf("case 'eval': {\n            const response = await requestFromBrowser('eval', 'exec', { code: step.code }", start)
+    expect(SERVER_SRC.slice(start, next)).toMatch(/\n\s*default: \{\n\s*stepPassed = false/)
+  })
+
+  it('validation names an unknown type, and accepts every published one', () => {
+    const issue = staticStepIssue({ action: 'assert', assertion: { type: 'exsits', selector: '.x' } })
+    expect(issue).toContain('unknown assertion type `exsits`')
+    expect(issue).toContain('`attribute`')
+    for (const type of ASSERTION_TYPE_NAMES) expect(staticStepIssue({ action: 'assert', assertion: { type, selector: '.x' } })).toBeNull()
   })
 })
 

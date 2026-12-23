@@ -844,6 +844,7 @@ export type TestAssertion =
   | { type: 'console-contains', text: string, level?: 'log' | 'warn' | 'error' }
   | { type: 'console-empty', level?: 'log' | 'warn' | 'error' }
   | { type: 'eval', code: string, expected: any }
+  | { type: 'attribute', selector: string, name: string, value?: string }
 
 /**
  * Result of running a test.

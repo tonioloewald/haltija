@@ -410,7 +410,7 @@ seeded data) so the render set can run as a quick gate.
 
 <!-- GENERATED:step-actions -->
 <!-- Do not edit by hand — see src/test-actions.ts -->
-`navigate` — url; `click` — selector or ref; `type` — selector/ref, text, clear, paste, humanlike; `key` — key, selector, modifiers; `wait` — duration, selector, forWindow, url; `assert` — assertion — exists, visible, hidden, text, value, attribute, url; `eval` — code.
+`navigate` — url; `click` — selector or ref; `type` — selector/ref, text, clear, paste, humanlike; `key` — key, selector, modifiers; `wait` — duration, selector, forWindow, url; `assert` — assertion — exists, visible, hidden, text, value, attribute, url; also not-exists, title, console-contains, console-empty, eval; `eval` — code.
 
 Also available (see [CI integration](../../../../docs/CI-INTEGRATION.md#test-step-actions)): `check`, `select-text`, `cut`, `copy`, `paste`, `drag`, `verify`, `tabs-open`, `tabs-close`, `tabs-focus`.
 <!-- END:step-actions -->
@@ -422,7 +422,7 @@ Also available (see [CI integration](../../../../docs/CI-INTEGRATION.md#test-ste
   **An HTTP endpoint existing does NOT make it a step.** `hj api` documents the REST surface, a
   superset of the step actions above. `hj test validate` rejects an unknown action (with a "did you
   mean") before the suite runs.
-- **Assertion types:** `exists`, `visible`, `hidden`, `text`, `value`, `attribute`, `url`.
+- **Assertion types:** under `assert` above (`attribute`: `name`, `value`). Unknown fails.
 - **Selectors — prefer user-centric:** `button:has-text("Submit")`, `a:has-text("Settings")`,
   `input[type='email']`, `[data-testid='user-menu']`. Avoid brittle structural selectors.
 

@@ -43,6 +43,108 @@ export interface TestActionDoc {
   fields?: string
 }
 
+/** One assertion type an `assert` step can make, as documented to readers and agents. */
+export interface AssertionDoc {
+  /** Worth main-prompt budget? Same bar as TestActionDoc.core. */
+  core: boolean
+  summary: string
+  fields: string
+  /** The `assertion` object alone, minimal and valid. */
+  example: string
+}
+
+/**
+ * Every assertion type the runner checks (virta #5866).
+ *
+ * The runner's `switch (assertion.type)` had no default, so a type it didn't handle left the step
+ * PASSED. `attribute` was documented here and had no case, so every `attribute` assertion ever
+ * written passed without checking anything, as did any typo; `hj test validate` accepted both.
+ * Meanwhile five types that do work were undocumented. Same cure as TEST_ACTIONS: one list, and
+ * src/test-actions.test.ts compares it with the runner's cases in both directions.
+ */
+export const ASSERTION_TYPES = {
+  exists: {
+    core: true,
+    summary: 'An element matches `selector`.',
+    fields: '`selector`',
+    example: '{"type": "exists", "selector": ".dashboard"}',
+  },
+  'not-exists': {
+    core: false,
+    summary: 'No element matches `selector`.',
+    fields: '`selector`',
+    example: '{"type": "not-exists", "selector": ".error"}',
+  },
+  visible: {
+    core: true,
+    summary: 'Rendered: not `display: none` or `visibility: hidden`, and a non-zero size. Not "on screen".',
+    fields: '`selector`',
+    example: '{"type": "visible", "selector": ".dashboard"}',
+  },
+  hidden: {
+    core: true,
+    summary: 'Not rendered, or absent.',
+    fields: '`selector`',
+    example: '{"type": "hidden", "selector": ".spinner"}',
+  },
+  text: {
+    core: true,
+    summary: "The element's text equals `text` (trimmed), or contains it with `contains: true`.",
+    fields: '`selector`, `text`, `contains`',
+    example: '{"type": "text", "selector": "h1", "text": "Dashboard"}',
+  },
+  value: {
+    core: true,
+    summary: "A form control's value equals `value`.",
+    fields: '`selector`, `value`',
+    example: '{"type": "value", "selector": "#email", "value": "a@b.com"}',
+  },
+  attribute: {
+    core: true,
+    summary: 'The element has attribute `name`, equal to `value` when one is given.',
+    fields: '`selector`, `name`, `value`',
+    example: '{"type": "attribute", "selector": "#save", "name": "disabled"}',
+  },
+  url: {
+    core: true,
+    summary: 'The page URL contains `pattern`, or matches it as a regular expression.',
+    fields: '`pattern`',
+    example: '{"type": "url", "pattern": "/dashboard"}',
+  },
+  title: {
+    core: false,
+    summary: 'The page title contains `pattern`, or matches it as a regular expression.',
+    fields: '`pattern`',
+    example: '{"type": "title", "pattern": "Dashboard"}',
+  },
+  'console-contains': {
+    core: false,
+    summary: 'A console message contains `text`, at `level` when one is given.',
+    fields: '`text`, `level`',
+    example: '{"type": "console-contains", "text": "saved", "level": "log"}',
+  },
+  'console-empty': {
+    core: false,
+    summary: 'No console messages, or none at `level` when one is given.',
+    fields: '`level`',
+    example: '{"type": "console-empty", "level": "error"}',
+  },
+  eval: {
+    core: false,
+    summary: '`code` evaluates in the page to exactly `expected`.',
+    fields: '`code`, `expected`',
+    example: '{"type": "eval", "code": "document.querySelectorAll(\'li\').length", "expected": 3}',
+  },
+} as const satisfies Record<string, AssertionDoc>
+
+export const ASSERTION_TYPE_NAMES = Object.keys(ASSERTION_TYPES) as Array<keyof typeof ASSERTION_TYPES>
+
+/** Every assertion type as an inline code list, core first, for the step tables. */
+function assertionsInline(): string {
+  const list = (core: boolean) => ASSERTION_TYPE_NAMES.filter((t) => ASSERTION_TYPES[t].core === core).map((t) => `\`${t}\``).join(', ')
+  return `${list(true)}; also ${list(false)}`
+}
+
 /**
  * Every legal step action, in the order they are presented to a reader.
  *
@@ -123,7 +225,7 @@ export const TEST_ACTIONS = {
   assert: {
     core: true,
     summary: 'Fail the step unless the assertion holds.',
-    fields: '`assertion` — `exists`, `visible`, `hidden`, `text`, `value`, `attribute`, `url`',
+    fields: `\`assertion\` — ${assertionsInline()}`,
     example: '{"action": "assert", "assertion": {"type": "visible", "selector": ".dashboard"}}',
   },
   eval: {
@@ -327,6 +429,9 @@ export function staticStepIssue(step: Record<string, unknown>): string | null {
     }
     if (!assertion.type) {
       return 'assert step has an `assertion` with no `type` — nothing will be checked.'
+    }
+    if (!(ASSERTION_TYPE_NAMES as readonly string[]).includes(String(assertion.type))) {
+      return `assert step has an unknown assertion type \`${String(assertion.type)}\` — the runner checks ${ASSERTION_TYPE_NAMES.map((t) => `\`${t}\``).join(', ')}.`
     }
   }
   if (action === 'wait') {

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **An unknown assertion type fails instead of passing** (virta #5866). The runner had no case
+  for a type it didn't know, so the step passed: `attribute`, documented as an assertion type,
+  never checked anything, and a typo (`exsits`) passed `hj test validate` and the run. Both now
+  fail and name the valid types. `attribute` is implemented (`selector`, `name`, optional
+  `value`), and the five types that worked but were undocumented (`not-exists`, `title`,
+  `console-contains`, `console-empty`, `eval`) are now listed.
+
 ## 1.13.3 (2026-12-23)
 
 ### Added

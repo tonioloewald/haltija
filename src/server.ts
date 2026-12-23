@@ -27,7 +27,7 @@ import { formatTestGitHub, formatTestHuman, formatSuiteGitHub, formatSuiteHuman,
 import { createRouter, type ContextFactory } from './api-router'
 import type { HandlerContext } from './api-handlers'
 import { performDrag } from './drag'
-import { staticStepIssue, resolveStepAction, deprecationNotice } from './test-actions'
+import { staticStepIssue, resolveStepAction, deprecationNotice, ASSERTION_TYPE_NAMES } from './test-actions'
 import { register as registerNamedInstance, unregister as unregisterNamedInstance, autoNameFor, list as listInstances } from './sessions'
 import { isOlderThan } from './semver'
 import { candidatePorts, planForServer, planFreePort, GUARDS_VERSION, type ServerProbe } from './legacy-servers'
@@ -3445,6 +3445,33 @@ Run 'hj --help' for all commands.`
                   context = { expected: assertion.expected, actual: response.data }
                 }
                 break
+              }
+
+              case 'attribute': {
+                const response = await requestFromBrowser('dom', 'query', { selector: assertion.selector })
+                if (!response.success || !response.data) {
+                  stepPassed = false
+                  error = `Element not found: ${assertion.selector}`
+                  break
+                }
+                const attrs: Record<string, string> = response.data.attributes || {}
+                if (!(assertion.name in attrs)) {
+                  stepPassed = false
+                  error = `Attribute "${assertion.name}" not present on ${assertion.selector}`
+                  context = { attributes: attrs }
+                } else if (assertion.value !== undefined && attrs[assertion.name] !== assertion.value) {
+                  stepPassed = false
+                  error = `Attribute "${assertion.name}" mismatch: expected "${assertion.value}", got "${attrs[assertion.name]}"`
+                  context = { expected: assertion.value, actual: attrs[assertion.name] }
+                }
+                break
+              }
+
+              // A type with no case used to leave the step PASSED, which is how every `attribute`
+              // assertion passed before it had a case (#5866). Unknown is a failure.
+              default: {
+                stepPassed = false
+                error = `Unknown assertion type "${(assertion as { type?: unknown }).type}" — the runner checks ${ASSERTION_TYPE_NAMES.join(', ')}`
               }
             }
             break
