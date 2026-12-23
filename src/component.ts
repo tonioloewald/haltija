@@ -10044,6 +10044,9 @@ export class DevChannel extends HTMLElement {
    * Performs realistic typing with full event lifecycle.
    * Handles native inputs, textareas, contenteditable, and React controlled inputs.
    */
+  /** The text a selection-less input (number, email…) holds while it is being typed into (#4561). */
+  private typedText = new WeakMap<HTMLInputElement | HTMLTextAreaElement, string>()
+
   private async performRealisticType(
     payload: {
       selector?: string
@@ -10131,7 +10134,8 @@ export class DevChannel extends HTMLElement {
         await this.clearElement(el, isNativeInput, isContentEditable)
       }
 
-      // Step 3: Type each character
+      // Step 3: Type each character, from what the field holds now (see typedText)
+      this.typedText.delete(el as HTMLInputElement)
       const adjacentKeys = this.getAdjacentKeys()
       let typoCount = 0
 
@@ -10407,8 +10411,13 @@ export class DevChannel extends HTMLElement {
           this.setNativeValue(input, newValue)
           input.selectionStart = input.selectionEnd = start + 1
         } else {
-          // email, number, date etc. — just append
-          this.setNativeValue(input, input.value + char)
+          // email, number, date etc. have no selection, so append. Not to `value`: a number
+          // input's value reads "" while its text is not yet a number ("11.", "-"), so appending
+          // to it dropped everything before (#4561). The browser keeps that text internally for
+          // a real keyboard; this keeps it for the length of one type.
+          const typed = (this.typedText.get(input) ?? input.value) + char
+          this.typedText.set(input, typed)
+          this.setNativeValue(input, typed)
         }
       } else if (isContentEditable) {
         // Insert text at cursor position
@@ -10480,8 +10489,10 @@ export class DevChannel extends HTMLElement {
           }
         } else {
           // email, number, date etc. — remove last character
-          if (input.value.length > 0) {
-            this.setNativeValue(input, input.value.slice(0, -1))
+          const typed = this.typedText.get(input) ?? input.value
+          if (typed.length > 0) {
+            this.typedText.set(input, typed.slice(0, -1))
+            this.setNativeValue(input, typed.slice(0, -1))
           }
         }
       } else if (isContentEditable) {

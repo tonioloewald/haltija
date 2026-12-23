@@ -11230,6 +11230,7 @@ export const COMPONENT_JS: string = `(() => {
         this.respond(msg2.id, false, null, \`Unknown interaction action: \${action2}. Run \\\`hj --help\\\` for the command list, or \\\`hj api\\\` for the full REST reference.\`);
       }
     }
+    typedText = new WeakMap;
     async performRealisticType(payload2, responseId) {
       const {
         selector,
@@ -11285,6 +11286,7 @@ export const COMPONENT_JS: string = `(() => {
         if (clear) {
           await this.clearElement(el, isNativeInput, isContentEditable);
         }
+        this.typedText.delete(el);
         const adjacentKeys = this.getAdjacentKeys();
         let typoCount = 0;
         for (let i = 0;i < text.length; i++) {
@@ -11456,7 +11458,9 @@ export const COMPONENT_JS: string = `(() => {
             this.setNativeValue(input, newValue);
             input.selectionStart = input.selectionEnd = start + 1;
           } else {
-            this.setNativeValue(input, input.value + char);
+            const typed = (this.typedText.get(input) ?? input.value) + char;
+            this.typedText.set(input, typed);
+            this.setNativeValue(input, typed);
           }
         } else if (isContentEditable) {
           document.execCommand("insertText", false, char);
@@ -11502,8 +11506,10 @@ export const COMPONENT_JS: string = `(() => {
               input.selectionStart = input.selectionEnd = start;
             }
           } else {
-            if (input.value.length > 0) {
-              this.setNativeValue(input, input.value.slice(0, -1));
+            const typed = this.typedText.get(input) ?? input.value;
+            if (typed.length > 0) {
+              this.typedText.set(input, typed.slice(0, -1));
+              this.setNativeValue(input, typed.slice(0, -1));
             }
           }
         } else if (isContentEditable) {

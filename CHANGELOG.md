@@ -21,6 +21,11 @@
   server. A project server already gets its own HTTPS port (ephemeral, or `--https-port`), since
   1.13.0; now its docs say so. The startup hint pointed at `/docs` for the loader, which has
   none; it now points at `/llms.txt`.
+- **`hj type` into a number input keeps the whole number** (virta #4561). Typing `11.25` left
+  `25`: each character was appended to the input's `value`, and a number input's value reads
+  empty while its text is not yet a number (`11.`, `-`), so everything before was lost. The text
+  being typed is now kept for the length of the type, as the browser keeps it for a keyboard.
+  Typo corrections in the humanlike mode had the same fault.
 
 ## 1.13.2 (2026-11-10)
 
