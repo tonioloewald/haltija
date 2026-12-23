@@ -1,38 +1,38 @@
 {
-  "version": "1.13.2",
-  "tree": "206a2c4171e711877e93f6089e4a58dad7b99699",
-  "commit": "ddc1fd2feec856b109f00beca92aabe4d246d462",
+  "version": "1.13.3",
+  "tree": "bcbc7887e73ad541041777fc9df4fba25ab68560",
+  "commit": "001a884fa9a6045d41cbbb32eb7e5074cd48b1a0",
   "bun": "1.4.2",
   "lanes": {
     "test:integration": {
       "command": "bun scripts/integration.ts",
       "exitCode": 0,
-      "durationMs": 45264,
-      "tail": "\n 11 pass\n 0 fail\n 21 expect() calls\nRan 11 tests across 1 file. [44.68s]\n$ bun scripts/integration.ts"
+      "durationMs": 46905,
+      "tail": "\n 11 pass\n 0 fail\n 21 expect() calls\nRan 11 tests across 1 file. [45.82s]\n$ bun scripts/integration.ts"
     },
     "test:e2e": {
       "command": "bunx playwright test",
       "exitCode": 0,
-      "durationMs": 83648,
-      "tail": "  ✓  173 [chromium] › src/test-in-browser.playwright.ts:208:3 › corpus liveness (#51) › a probe with no browser is an error, not an empty value (0ms)\n\n  173 passed (1.4m)\n$ bunx playwright test\nhj key : <key> --ctrl --shift --alt --meta, --repeat 3 | see: type, click\n[loader-server] err [haltija] refused a connection from ::ffff:192.168.0.173: without a token, haltija accepts only this machine. A browser in a container, VM or WSL2, or on another device, counts as another machine. Restart with --token <secret> (or HALTIJA_TOKEN) and give the widget the same token."
+      "durationMs": 88626,
+      "tail": "  ✓  181 [chromium] › src/type-number.playwright.ts:100:3 › typing into a number input (#4561) › control: a text input still types the same text (808ms)\n\n  181 passed (1.5m)\n$ bunx playwright test\nhj key : <key> --ctrl --shift --alt --meta, --repeat 3 | see: type, click\n[loader-server] err [haltija] refused a connection from ::ffff:100.92.22.94: without a token, haltija accepts only this machine. A browser in a container, VM or WSL2, or on another device, counts as another machine. Restart with --token <secret> (or HALTIJA_TOKEN) and give the widget the same token."
     },
     "test:engines": {
       "command": "bunx playwright test -c playwright.engines.config.ts",
       "exitCode": 0,
-      "durationMs": 8077,
-      "tail": "  ✓  26 [webkit] › src/playwright-bridge.playwright.ts:54:3 › playwrightBridge › clickAt and dragFrom dispatch at a coordinate (150ms)\n  ✓  27 [webkit] › src/playwright-bridge.playwright.ts:69:3 › playwrightBridge › a missing coordinate target fails instead of passing (141ms)\n\n  27 passed (7.8s)\n$ bunx playwright test -c playwright.engines.config.ts\n[loader-server] err [haltija] refused a connection from ::ffff:192.168.0.173: without a token, haltija accepts only this machine. A browser in a container, VM or WSL2, or on another device, counts as another machine. Restart with --token <secret> (or HALTIJA_TOKEN) and give the widget the same token."
+      "durationMs": 8165,
+      "tail": "  ✓  26 [webkit] › src/playwright-bridge.playwright.ts:54:3 › playwrightBridge › clickAt and dragFrom dispatch at a coordinate (135ms)\n  ✓  27 [webkit] › src/playwright-bridge.playwright.ts:69:3 › playwrightBridge › a missing coordinate target fails instead of passing (141ms)\n\n  27 passed (7.9s)\n$ bunx playwright test -c playwright.engines.config.ts\n[loader-server] err [haltija] refused a connection from ::ffff:100.92.22.94: without a token, haltija accepts only this machine. A browser in a container, VM or WSL2, or on another device, counts as another machine. Restart with --token <secret> (or HALTIJA_TOKEN) and give the widget the same token."
     },
     "test:all": {
       "command": "bun test src/ && bun scripts/integration.ts && bunx playwright test",
       "exitCode": 0,
-      "durationMs": 178630,
-      "tail": " 1163 pass\n 0 fail\n 2434 expect() calls\nRan 1163 tests across 84 files. [45.56s]\nhj key : <key> --ctrl --shift --alt --meta, --repeat 3 | see: type, click\n[loader-server] err [haltija] refused a connection from ::ffff:192.168.0.173: without a token, haltija accepts only this machine. A browser in a container, VM or WSL2, or on another device, counts as another machine. Restart with --token <secret> (or HALTIJA_TOKEN) and give the widget the same token."
+      "durationMs": 175943,
+      "tail": " 1170 pass\n 0 fail\n 2466 expect() calls\nRan 1170 tests across 86 files. [42.38s]\nhj key : <key> --ctrl --shift --alt --meta, --repeat 3 | see: type, click\n[loader-server] err [haltija] refused a connection from ::ffff:100.92.22.94: without a token, haltija accepts only this machine. A browser in a container, VM or WSL2, or on another device, counts as another machine. Restart with --token <secret> (or HALTIJA_TOKEN) and give the widget the same token."
     }
   },
   "shipped": {
-    "CHANGELOG.md": "ed88ca0dea44850521a9813b224e23b04bc20c236cef1528e3991a1eecfdd91a",
+    "CHANGELOG.md": "c31a72f2a1a66c1cfd758b83ebfa28fef7b7f9b7800a462ab8d413d144dfb2cf",
     "LICENSE": "c3d99a22e17fbf4d5e412cb2d071d5f5095208995408bd1665f7231efe3567c4",
-    "README.md": "979e26ccfc39c69b0936e26aa8d69ab39aec3529b288b1422c99f8797f4be69e",
+    "README.md": "425d90b1687c9d275b006a8831953e6594ddba2a62344178c2fec715d7a94e9a",
     "apps/desktop/artifacts.js": "9597a07af0e5cce20c65b6d32a9f51ba394031b4de38e0554c41b96a76f5bf3c",
     "apps/desktop/cdp-network.js": "5eeb9601ab610518e0c76f5ae03a2571c523b24a88309c23ccc9f0d0a816e31c",
     "apps/desktop/index.html": "703c2d9db61e874ba91f488c47865676030c6a0395e18b5ffb6d37489cf963f0",
@@ -40,7 +40,7 @@
     "apps/desktop/machine-channel.js": "bf04ee86dd00d197a59c1370133e733856fdd228089af4e7b8e049a42446c3c1",
     "apps/desktop/machine-response.global.js": "a1c9c001d8f0f5adefcb8d7167b51f922e7d4e7ef7c70d8203c5c102b6d1c2da",
     "apps/desktop/main.js": "f0e20b11e69395ea58d6e4aacc98eb7973da309892dd6d96134409a81f7c1684",
-    "apps/desktop/package.json": "06bad0921fdc0e7eb9fa0ec59e22dd7cd3e1ac9e5678bc0dcee53aea24857d39",
+    "apps/desktop/package.json": "47ce37783ffe202eaaf7293fe2d5a6537a08e0fcfafc1a21c8537f66ebfbd018",
     "apps/desktop/ports.js": "4f000871b37ce7ff8d4ad91ed7681efc29776d28bdd1ed530b6b470f92b7607b",
     "apps/desktop/preload.js": "27732002688e155d8e645fa0400e22bf3456916cdd60d5185960f482774f2c8f",
     "apps/desktop/renderer.js": "c867283acde36dd3e29832b959518ca6b33d05be7bd10357b80a84d9cdbea354",
@@ -57,7 +57,7 @@
     "apps/desktop/renderer/video-capture.js": "495428d5c0bafa5358cfc52b05185f047714e42995b44a05320e27132e2fc4b3",
     "apps/desktop/renderer/webview-events.js": "f601ebc2528a856a203ea4cadf2304ca6e9b6de081fa112c2a3cb9afce934546",
     "apps/desktop/renderer/widget-status.js": "4fb3b40da6905397cf29ef4a81e91887c4f63170afff54dcc63d70f993f33dec",
-    "apps/desktop/resources/component.js": "e7ae26979ae926b1b18e6db9968147f8e6246b3fb5948f201163235f0c2c80b9",
+    "apps/desktop/resources/component.js": "7b74c3663b7065a9774366062bdf4f948c957b57dd39e323c8b179620610b667",
     "apps/desktop/resources/icon.svg": "2d5fc212cad5daae158d5cc3ae6bd5dfbeca961645f3662660b73a1394b5ce6d",
     "apps/desktop/server-env.js": "fa4447f6c585e3e7ceafff8df4b8e577e3d16a0e3d938ff6788c01f2ad3bcf36",
     "apps/desktop/styles.css": "3e8737d12e2ecf1850864f43e20f5cad62a3478f3b73cadd59f6cde573a9f576",
@@ -85,7 +85,7 @@
     "bin/test-data.mjs": "b32b56997fe01f370197a76fd19aefd3269f2ea9369e118c05ddb034558e028b",
     "bin/tmux-session.mjs": "6cf243cf162083e6057393c17fae4d2c3686eba5fd64170826220a3345c7b7b5",
     "bin/tosijs-dev.mjs": "1cf475a732e684944b04b0ddc65d871fe67462eb7bf2bdb5e2cda7c304e70424",
-    "bin/version.mjs": "bd200927589e19e55fc7b39837a5f91c610fb15733da7a5d055014fa68116835",
+    "bin/version.mjs": "9507a82022b9b0cc3b7524619cef230fd53a24170d1e72118be231be177a08f7",
     "bin/window-state.mjs": "05fa836164e1aa93affa188b4d16e556c4b8dd08939414c9014dca78b81f4d3d",
     "dist/agent-message-format.d.ts": "d610c212be3b1f03dabda34f7bba94f31374d3fec01145fe39b2a194094ed284",
     "dist/agent-shell.d.ts": "2095868f3f1868d4567c7865ea9abadaf7a102b76a5f5f3067316740e748bcd2",
@@ -100,11 +100,11 @@
     "dist/client.d.ts": "92f0d2cb23dfc6b9ce528b0b91611d4a868c993a980822f8dce6dcea25ff21e1",
     "dist/client.js": "6b3e6be552b8557896448587f72034e67205dbb50a11c8488bbbd2e714cddb16",
     "dist/codemirror-bundle.d.ts": "17c52560690ccf87282e8a6bbe1ac975cdd54b8853a5f399f9a603bd9bb31ad2",
-    "dist/codemirror-raw.js": "0ffcbe4caa5474488d9d45a1bdd4354fe914a3e02f58684de8767f9f8a697c0d",
-    "dist/codemirror.js": "1c7b877abd4e6d8302107424313aa28ad347740bce7768b7a7b415270f8c9a6e",
-    "dist/component.d.ts": "c868ffeff359023296d6ecfb0875c79eeae58a6d0e005a16eeb9a78c233da4f4",
-    "dist/component.esm.js": "6623ef24b586889ce5a0a93ccc04ab2b829da2efa8534564a3ce71419f04f1bb",
-    "dist/component.js": "e7ae26979ae926b1b18e6db9968147f8e6246b3fb5948f201163235f0c2c80b9",
+    "dist/codemirror-raw.js": "3636e94afff532e2387c1f8e2ee63bdad708de1f509eab81c6d08af3d12f6dab",
+    "dist/codemirror.js": "8d3868587f01cd904293ef92064a1f8a6b76df9e857db06d130559e254c9cdd4",
+    "dist/component.d.ts": "309d7fa962980a24cf328f21909ec49989722d103a7b38943ca115a86a570d50",
+    "dist/component.esm.js": "e8ff6978bfbb97b70e70f145a8afd71ce069821e74524cb3c280677a92a1d459",
+    "dist/component.js": "7b74c3663b7065a9774366062bdf4f948c957b57dd39e323c8b179620610b667",
     "dist/desktop-isolation.d.ts": "5606d64442d6094fc18d26f824cd7ff4a08c01680507dead9152fdcce830ba2e",
     "dist/desktop-server-env.d.ts": "90adffde188deed2dbe5c4e9dce25e9e07710479e58f84090e2375b8097cb813",
     "dist/dialog-policy.d.ts": "3f8fd22bde9be45114da61f90fec058f0f6f6bdf0c98305060b91f8cefb938c2",
@@ -113,19 +113,19 @@
     "dist/floorplan-records.d.ts": "804ef7997e0dde5fb102a9fb329b72d5a0f046fafde2b8dd8af1ab9c0c45fad7",
     "dist/focus-ambiguity.d.ts": "9e22f2642242af1b65759e9eceb454aae115ebf5148bfc55b424c6ad36035c3a",
     "dist/hj-install.d.ts": "473daab90cad18bcc9ca563fecaa182456cf90fe1116fc75577ecbae17bf0ab9",
-    "dist/hj.js": "42c080be4f025971ba5c1cfa84585994558bde1b058dc5ae7be67a6393e6f46f",
+    "dist/hj.js": "491fd885ed16813b1ffc08ac28b96172e20d0b9459c7795d4cc6c85cd6fe77bf",
     "dist/idle-timeout.d.ts": "5a66c97516a305062e4b3899ed0e7b18ce1e0ce531151a2d0d67931640e4590c",
     "dist/index.d.ts": "508b99b2d6ebfb70c2f2f51df7a4343b41962c1a3901678eac23701ac2b71d4c",
-    "dist/index.js": "3247e74e2d1b05dde89d8a2ad0377904b1e30e3152f4167aa052213c1a869102",
+    "dist/index.js": "f1bcd105f9219f28bb463220a8d20239590f5c6ee65c8cb5980dd020d54a0a59",
     "dist/key-codes.d.ts": "91232471d5ea718709a632bedab57911327cb5827eb36a6cd5050db7e7db8a61",
     "dist/legacy-servers.d.ts": "8cca518d794bcc0f2b519cf6cbbfe1765df7a4d92a378d74f24767a7df46c1b6",
-    "dist/loader-snippet.d.ts": "5079ed5fa4057bf105a76a6956dd116860cc8d955968517e4706f2d092eccb1b",
+    "dist/loader-snippet.d.ts": "5f96817c652c400d40b169aceed5327652e4a502cf2aee669a0aa8e63d0252b1",
     "dist/machine-channel.d.ts": "6d88768117bb0e15a71a7ced3225ba266f405ce37ca7c0531604e0668914a6b9",
     "dist/machine-control.d.ts": "8bbb93842f4dd44bd1c46b5b9265f290860555bcd6240e5d5a1f602771da9bc3",
     "dist/machine-log.d.ts": "04e8fd46955c0018306a39bbe100cffc9584596c285b54617a1405bbe66a1c08",
     "dist/machine-response.d.ts": "bbe303a07f102164c568d548f39dbbeda86eeccf8955fb71b7151529e9cdf192",
     "dist/mcp-config.d.ts": "fab5faa015b1be573d1a9e0fbcbcc7a7f133d2aab140865846814f46e4872119",
-    "dist/mcp.js": "a6f1ffd8a0733e5aea6208342b3a84c67daaaa13e2eaa8458721b213240983a5",
+    "dist/mcp.js": "2831fe0f9d9dd5a106d13daa5a2f80dd82f1a8b82d528eb5f5950f06d9858bb5",
     "dist/naming-probe.d.ts": "557204ee936bd2bdec67ef23f2f1a029cd1f7fd2a3e80e2f26240613444a2948",
     "dist/navigation-url.d.ts": "e466fe40505cba164b8cf2e0bf08aa4a958c27583a21bda0d21790bbfc4c65cc",
     "dist/page-wait.d.ts": "c77d8efe32bea1c4d82f2da278731151fb68a26a48d0a6a22675aadeed1300ff",
@@ -140,7 +140,7 @@
     "dist/semver.d.ts": "a429d14b5122ccac751b7bfddc84f4fbbcf7e931fd236bb588fa49a1a772d21c",
     "dist/server-list.d.ts": "0fa3165a2e679ccb7d7bf12a319b6cf13cf65a29a596e3d3d6152584031eca12",
     "dist/server.d.ts": "5f7f1d2b6028388ac4045e702610630c55eb02f9b2190ddd1a457a0a65c0659d",
-    "dist/server.js": "2c67a7dd2b487b03df518cb728724846c5fb30c8e79cc88cc46ac77fb41f3063",
+    "dist/server.js": "edfcaae2604b672bc6f7a36208189387fb479c4c06145376a44b1cdee320d145",
     "dist/sessions.d.ts": "55d278f0648f1b825de645af11133f29114789496d5f2d729b465155903830ca",
     "dist/tab-liveness.d.ts": "b2654df54792a90c3d9de45bddae7837709b7d38611d940784c0cc3cbd1f1e5c",
     "dist/task-board.d.ts": "3057991b3f977fee0490607b39861289308b35115c9e7fab84ed5febe3574ed7",
@@ -159,7 +159,7 @@
     "dist/tmux-session.d.ts": "7bfd16956d5fe76305765ff92b6e8d44bd96a115486f43afc9ab8b8635534e2e",
     "dist/transports.d.ts": "d2869b08c86d0245cefa9d7deb88066d3db1333a5ce3bf75d4273d7aa87c7ce1",
     "dist/types.d.ts": "d3ee6d62530081ccdbc7fe2e64fe41b4bae1c1f782e19c7966d8809f977673a2",
-    "dist/version.d.ts": "0ca127dfa0fcf27026a3a4745285e668510875010f21525b491424e6e2c0f005",
+    "dist/version.d.ts": "ea1cc2602aa9c4d04a45109ac4eb936c7c104ad75a335534a9d864975bb3df3b",
     "dist/warning-dedupe.d.ts": "3dc7ee3a78843b403050df6f6d9dabee9a17dac829958655cd2152aa0a22addf",
     "dist/window-state.d.ts": "2d93b241328ac4e5264494d60c9b63ed4fd0838f0f6fc3c15660de53b57b123a",
     "dist/ws-origin.d.ts": "2b052f1843900636de90c2743d4131fa3df087e1249d25b399eb6e15e40fce42",
@@ -181,6 +181,6 @@
     "docs/recipes.md": "7ef16bb603f3d2885471d50258e5410299eaf54bbc56c979835c4f3719a6dc1a",
     "haltija-icon.svg": "2d5fc212cad5daae158d5cc3ae6bd5dfbeca961645f3662660b73a1394b5ce6d",
     "llms.txt": "bed6b76422bd306b9a1fca26ae0b83a7e85c7c25dc62943d8ef4ee28f2260bb3",
-    "package.json": "71d509854861313078ba576ab6c80ee430695bd0d70d324ae042faccbf909ca3"
+    "package.json": "280f076bae1ba11315d26c4afe6fc4ebd39574474a538e36bdda63f6bcf44593"
   }
 }
