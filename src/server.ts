@@ -17,6 +17,7 @@
 import type { DevMessage, DevResponse, ConsoleEntry, BuildEvent, DevChannelTest, StepResult, PageSnapshot, DomTreeNode, VerifyExpectation, VerifyStep, TestStep } from './types'
 import type { SelectionElement } from './agent-message-format'
 import { injectorCode } from './bookmarklet'
+import { embedDocsForServer } from './loader-snippet'
 import { VERSION } from './version'
 import { generateTestPage } from './test-page'
 import { ICON_SVG, API_MD, DOCS_MD, LLMS_TXT, COMPONENT_JS } from './embedded-assets'
@@ -1528,7 +1529,7 @@ async function handleRest(req: Request, viaMachineChannel = false): Promise<Resp
 
   // Agent discovery file (https://llmstxt.org) — concise, link-first capability overview
   if (path === '/llms.txt' && req.method === 'GET') {
-    return new Response(LLMS_TXT, {
+    return new Response(embedDocsForServer(LLMS_TXT, { httpPort: PORT, httpsPort: httpsServer ? HTTPS_PORT : null }), {
       headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' }
     })
   }
@@ -5471,17 +5472,18 @@ console.log(
     : `  AUTH:      none; this machine only (other machines are refused without --token)`,
 )
 
-// The /docs loader hardcodes the shared channel's 8700/8701. Recommending it from a server that
-// does not hold 8701 (a --port/--name project server, whose HTTPS is ephemeral) would send https
-// pages to the SHARED channel instead of this one — the misroute httpsPortFor exists to prevent.
+// /llms.txt serves the loader pointed at this server's own ports (embedDocsForServer, #4145). This
+// hint used to point at /docs, which has no loader. A project server also gets the direct URL.
 function httpsLoaderHint(): string {
   if (!httpsServer) return ''
   if (HTTPS_PORT === DEFAULT_HTTPS_PORT) {
-    return `              On https pages use the loader in /docs ("Embed in your app"): Safari
+    return `              On https pages use the loader in /llms.txt ("Embed in your app"): Safari
               blocks http://localhost from https, so they need the HTTPS transport.`
   }
+  const pin = HTTPS_PORT_EXPLICIT !== null ? '' : ` This HTTPS port is ephemeral;
+              pass --https-port <a free port> for a stable one.`
   return `              On https pages load https://localhost:${HTTPS_PORT}/component.js?autoInject=true&serverUrl=wss://localhost:${HTTPS_PORT}/ws/browser
-              (this server's HTTPS port is ephemeral; pass --https-port <a free port> for a stable one).`
+              or use the loader in /llms.txt, which names this server's ports.${pin}`
 }
 
 console.log(`

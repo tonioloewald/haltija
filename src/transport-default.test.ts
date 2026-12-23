@@ -75,9 +75,11 @@ describe('the transport default, spawned (#32a)', () => {
     expect(banner).toContain(`curl http://localhost:${HTTP_PORT}/docs`)
   })
 
-  it("tells https pages this server's own port, not the shared channel's /docs loader", () => {
+  it("tells https pages this server's own port, and where the loader for it is (#4145)", () => {
     expect(banner).toContain(`https://localhost:${status.transports.https.port}/component.js`)
+    // /docs has no loader; /llms.txt has one rewritten for this server's ports.
     expect(banner).not.toContain('use the loader in /docs')
+    expect(banner).toContain('use the loader in /llms.txt')
   })
 
   it('writes the certificate into the configured dir with a 0600 key', () => {

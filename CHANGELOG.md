@@ -15,6 +15,12 @@
   sampled lists of 194 or more items through 1.15, so one wrong-typed entry in a long
   `excludePatterns`, `tags` or `categories` list was accepted. Upgraded to 1.16.0, which checks
   every item, and `validateInput` asks for that explicitly.
+- **A project server's `/llms.txt` gives its own ports** (virta #4145). The embedding section,
+  loader included, was generated with the shared channel's 8700/8701, so an agent reading it
+  from a `--port`/`--name` server embedded a loader that sent https pages to another project's
+  server. A project server already gets its own HTTPS port (ephemeral, or `--https-port`), since
+  1.13.0; now its docs say so. The startup hint pointed at `/docs` for the loader, which has
+  none; it now points at `/llms.txt`.
 
 ## 1.13.2 (2026-11-10)
 

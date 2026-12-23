@@ -64,3 +64,21 @@ export function loaderSnippetLines({ httpPort = DEFAULT_HTTP_PORT, httpsPort = D
 export function loaderSnippetHtml(opts: LoaderSnippetOptions = {}): string {
   return ['<script>', ...loaderSnippetLines(opts).map((l) => `  ${l}`), '</script>'].join('\n')
 }
+
+/**
+ * The agent docs (llms.txt) as THIS server should serve them: the embedding instructions pointed
+ * at its own ports (virta #4145). The file is generated with the shared channel's 8700/8701, so a
+ * project server (`--port`, `--name`, whose HTTPS port is its own) told agents to embed a loader
+ * that routes the page to the shared channel, another project's server. Only the loader and
+ * `localhost:<port>` URLs change; prose about the shared default port stays true as written. With
+ * no HTTPS listener, the https entries name the HTTP port: they fail there rather than reaching
+ * 8701.
+ */
+export function embedDocsForServer(docs: string, ports: { httpPort: number; httpsPort: number | null }): string {
+  const httpsPort = ports.httpsPort ?? ports.httpPort
+  if (ports.httpPort === DEFAULT_HTTP_PORT && httpsPort === DEFAULT_HTTPS_PORT) return docs
+  return docs
+    .split(loaderSnippetHtml()).join(loaderSnippetHtml({ httpPort: ports.httpPort, httpsPort }))
+    .split(`localhost:${DEFAULT_HTTP_PORT}`).join(`localhost:${ports.httpPort}`)
+    .split(`localhost:${DEFAULT_HTTPS_PORT}`).join(`localhost:${httpsPort}`)
+}
