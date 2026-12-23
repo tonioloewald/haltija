@@ -7,7 +7,7 @@
  * apps/mcp/node_modules. So this test does what a user does, somewhere the repo cannot help:
  *
  *   npm pack → extract into a temp dir with NO node_modules above it → run each setup command →
- *   start the server exactly as the written config says → initialize → call a tool against a live
+ *   start the server exactly as the written config says → initialize → call `run` against a live
  *   haltija started with --token.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'bun:test'
@@ -122,22 +122,67 @@ describe('the MCP server works from the packed package (GitHub #47)', () => {
     const mcp = await mcpSession(entry, { HALTIJA_PORT: String(PORT), HALTIJA_TOKEN: TOKEN })
     try {
       expect(mcp.init.result.serverInfo).toEqual({ name: 'haltija', version })
+      // Two tools, not one per endpoint (#4229): every definition costs context on every turn.
       const listed = (await mcp.request('tools/list')).result.tools
-      const tools = listed.map((t: any) => t.name)
-      expect(tools).toContain('status')
-      expect(tools).toContain('click')
-      // Argument types reach the agent. An optional field is ["string", "null"] in the schema, and that
-      // used to arrive untyped; zod moved 3 -> 4 in 1.13.1, so this also covers the conversion.
-      const click = listed.find((t: any) => t.name === 'click')
-      expect(click.inputSchema.properties.selector.type).toEqual(['string', 'null'])
-      // A real round trip: the tool reached the server, which demands the token.
-      const call = await mcp.request('tools/call', { name: 'status', arguments: {} })
+      expect(listed.map((t: any) => t.name)).toEqual(['search', 'run'])
+      expect(mcp.init.result.instructions).toContain('search')
+      // A real round trip: run reached the server, which demands the token.
+      const call = await mcp.request('tools/call', { name: 'run', arguments: { endpoint: '/status' } })
       expect(call.result.isError).toBeFalsy()
-      expect(JSON.parse(call.result.content[0].text).serverVersion).toBeTruthy()
+      expect(JSON.parse(call.result.content.at(-1).text).serverVersion).toBeTruthy()
       // Same version on both sides: no skew note (the control for the test below).
       expect(call.result.content).toHaveLength(1)
+      const found = await mcp.request('tools/call', { name: 'search', arguments: { query: 'screenshot' } })
+      expect(found.result.content[0].text).toContain('endpoint /screenshot')
     } finally {
       mcp.close()
+    }
+  }, 30_000)
+
+  it('an old per-endpoint tool name is answered with the run call that replaces it (#4229)', async () => {
+    const mcp = await mcpSession({ command: 'node', args: [join(pkg, 'dist/mcp.js')] }, { HALTIJA_PORT: String(PORT), HALTIJA_TOKEN: TOKEN })
+    try {
+      const old = await mcp.request('tools/call', { name: 'click', arguments: { selector: '#save' } })
+      expect(old.result.isError).toBe(true)
+      expect(old.result.content[0].text).toContain('run {"endpoint":"/click","args":{"selector":"#save"}}')
+      const never = await mcp.request('tools/call', { name: 'frobnicate', arguments: {} })
+      expect(never.result.content[0].text).toContain('`search` and `run`')
+    } finally {
+      mcp.close()
+    }
+  }, 30_000)
+
+  it('run sends code to /eval and steps to /test/run, and an image comes back as an image', async () => {
+    const seen: Array<{ path: string; body: any }> = []
+    const fake = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      async fetch(req) {
+        const path = new URL(req.url).pathname
+        seen.push({ path, body: req.method === 'POST' ? await req.json() : null })
+        const v = { 'X-Haltija-Version': version }
+        if (path === '/screenshot') return Response.json({ success: true, data: { image: 'data:image/png;base64,iVBORw0KGgo=', width: 1 } }, { headers: v })
+        if (path === '/test/run') return Response.json({ passed: false, steps: [] }, { headers: v })
+        return Response.json({ success: true, data: 'ok', warning: 'tab is hidden' }, { headers: v })
+      },
+    })
+    const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf-8')).version
+    const mcp = await mcpSession({ command: 'node', args: [join(pkg, 'dist/mcp.js')] }, { HALTIJA_PORT: String(fake.port) })
+    try {
+      const code = await mcp.request('tools/call', { name: 'run', arguments: { code: 'document.title' } })
+      expect(seen.at(-1)).toEqual({ path: '/eval', body: { code: 'document.title' } })
+      expect(code.result.content[0].text).toBe('Warning: tab is hidden')
+      const steps = await mcp.request('tools/call', { name: 'run', arguments: { steps: [{ action: 'click', selector: '#a' }] } })
+      expect(seen.at(-1)!.path).toBe('/test/run')
+      expect(seen.at(-1)!.body.test.steps).toEqual([{ action: 'click', selector: '#a' }])
+      expect(steps.result.isError).toBe(true) // the test failed
+      const shot = await mcp.request('tools/call', { name: 'run', arguments: { endpoint: '/screenshot' } })
+      expect(seen.at(-1)).toEqual({ path: '/screenshot', body: { file: false } })
+      expect(shot.result.content.find((c: any) => c.type === 'image')).toEqual({ type: 'image', mimeType: 'image/png', data: 'iVBORw0KGgo=' })
+      expect(JSON.stringify(shot.result.content.filter((c: any) => c.type === 'text'))).not.toContain('iVBORw0KGgo')
+    } finally {
+      mcp.close()
+      fake.stop(true)
     }
   }, 30_000)
 
@@ -149,10 +194,10 @@ describe('the MCP server works from the packed package (GitHub #47)', () => {
     })
     const mcp = await mcpSession({ command: 'node', args: [join(pkg, 'dist/mcp.js')] }, { HALTIJA_PORT: String(newer.port) })
     try {
-      const first = await mcp.request('tools/call', { name: 'status', arguments: {} })
+      const first = await mcp.request('tools/call', { name: 'run', arguments: { endpoint: '/status' } })
       expect(first.result.content).toHaveLength(2)
       expect(first.result.content[1].text).toContain('haltija@99.0.0 haltija-mcp-setup')
-      const second = await mcp.request('tools/call', { name: 'status', arguments: {} })
+      const second = await mcp.request('tools/call', { name: 'run', arguments: { endpoint: '/status' } })
       expect(second.result.content).toHaveLength(1)
     } finally {
       mcp.close()
@@ -164,7 +209,7 @@ describe('the MCP server works from the packed package (GitHub #47)', () => {
     const entry = { command: 'node', args: [join(pkg, 'dist/mcp.js')] }
     const mcp = await mcpSession(entry, { HALTIJA_PORT: String(PORT) })
     try {
-      const call = await mcp.request('tools/call', { name: 'status', arguments: {} })
+      const call = await mcp.request('tools/call', { name: 'run', arguments: { endpoint: '/status' } })
       expect(call.result.isError).toBe(true)
     } finally {
       mcp.close()

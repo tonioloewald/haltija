@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Changed — breaking for MCP clients
+
+- **The MCP server has two tools, `search` and `run`, instead of one per endpoint** (virta #4229).
+  Every tool definition sits in the model's context on every turn, and 67 of them spent that
+  before the agent did anything. `search` finds endpoints, test-step actions and assertion types
+  and answers with the `run` arguments for each; `run` takes `code` (JavaScript in the page),
+  `steps` (a test-step script) or `endpoint` with `args` (any endpoint). Images come back as MCP
+  images: `/screenshot` and `/map` are asked for one inline instead of a file path a client with
+  no file access can't open. Agents with a shell are unaffected: `hj` and the skill are unchanged.
+
+  **Calling an old tool name returns the `run` call that replaces it**, with your arguments carried
+  over, instead of running it. Each old tool `<name>` maps to `run {"endpoint": "/<name>", "args":
+  {...}}` with `_` read as `/` (`events_watch` → `/events/watch`); `eval` is `run {"code": ...}`;
+  `click`, `type`, `key`, `drag`, `wait`, `navigate` and `tabs_open` / `tabs_close` / `tabs_focus`
+  also work as steps. The old names: `session_attach`, `session_read`, `session_write`, `session_detach`, `tree`, `query`, `inspect`, `inspectAll`, `find`, `form`, `click`, `type`, `key`, `drag`, `highlight`, `unhighlight`, `scroll`, `wait`, `navigate`, `refresh`, `location`, `mutations_watch`, `mutations_unwatch`, `mutations_status`, `network`, `network_watch`, `network_unwatch`, `network_stats`, `events_watch`, `events_unwatch`, `events`, `events_stats`, `console`, `eval`, `fetch`, `call`, `screenshot`, `select`, `select_start`, `select_cancel`, `select_status`, `select_result`, `select_clear`, `windows`, `map`, `tabs_open`, `tabs_close`, `tabs_focus`, `recording`, `recording_start`, `recording_stop`, `recording_generate`, `recordings`, `test_run`, `test_suite`, `test_validate`, `snapshot`, `video_start`, `video_stop`, `video_status`, `dialog_configure`, `dialog_history`, `status`, `stats`, `version`, `docs`, `api`.
+
 ### Fixed
 
 - **An unknown assertion type fails instead of passing** (virta #5866). The runner had no case

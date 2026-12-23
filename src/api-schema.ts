@@ -4,7 +4,7 @@
  * Single source of truth for:
  * - Server request validation
  * - API documentation generation
- * - MCP tool definitions
+ * - the MCP server's search catalog
  * - Self-documenting endpoints (GET returns schema, POST executes)
  *
  * Uses tosijs-schema for JSON Schema generation with TypeScript inference.
@@ -53,7 +53,7 @@ export interface CliConfig {
 
 /** Visibility controls where endpoint appears */
 export type EndpointVisibility = 
-  | 'public'      // Shown in API.md and MCP tools
+  | 'public'      // Shown in API.md and the MCP search catalog
   | 'internal'    // Server-to-app communication, hidden from docs
   | 'deprecated'  // Shown with deprecation warning
 
