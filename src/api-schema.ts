@@ -2823,8 +2823,14 @@ export function validateInput(
   if (!ep.input) return { valid: true }
 
   let error: string | undefined
-  const valid = ep.input.validate(body, (path: string, msg: string) => {
-    error = `${path}: ${msg}`
+  // strict: every item of a list, not a sample. tosijs-schema sampled lists of 194+ items through
+  // 1.15, so one wrong-typed entry in a long excludePatterns or tags list passed (virta #5841).
+  // 1.16 checks everything by default; saying so keeps that true on an older copy.
+  const valid = ep.input.validate(body, {
+    strict: true,
+    onError: (path: string, msg: string) => {
+      error = `${path}: ${msg}`
+    },
   })
 
   return { valid, error }

@@ -9,6 +9,13 @@
   says whether the copy worked. Before this, Send reached only an agent tab in the desktop app,
   and most agents run somewhere else.
 
+### Fixed
+
+- **Request bodies are checked item by item, however long a list is** (virta #5841). tosijs-schema
+  sampled lists of 194 or more items through 1.15, so one wrong-typed entry in a long
+  `excludePatterns`, `tags` or `categories` list was accepted. Upgraded to 1.16.0, which checks
+  every item, and `validateInput` asks for that explicitly.
+
 ## 1.13.2 (2026-11-10)
 
 ### Added

@@ -100,7 +100,7 @@
     "zod": "^4.6.7"
   },
   "dependencies": {
-    "tosijs-schema": "^1.14.0"
+    "tosijs-schema": "^1.16.0"
   },
   "repository": {
     "type": "git",

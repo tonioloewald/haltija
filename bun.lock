@@ -5,7 +5,7 @@
     "": {
       "name": "dev-channel",
       "dependencies": {
-        "tosijs-schema": "^1.14.0",
+        "tosijs-schema": "^1.16.0",
       },
       "devDependencies": {
         "@codemirror/commands": "^6.11.1",
@@ -267,7 +267,7 @@
 
     "tosijs-floorplan": ["tosijs-floorplan@0.7.0", "", {}, "sha512-68nZrXB9IxufE+M9n25sxPXKMwnrQKZg8+sgfiC6VHJufB0SYaJc/TngVrAqEsQJvh8Q5YOyfDyuj6+axiXNmw=="],
 
-    "tosijs-schema": ["tosijs-schema@1.14.0", "", {}, "sha512-VfqlhuEndLglsrpcWx7tGG4jKEUgq28V6GzfAue4Awo0Rdqk37ZyMW0UVxFnEwsZ/+cgiXMsC1TagBSzRAxDXw=="],
+    "tosijs-schema": ["tosijs-schema@1.16.0", "", {}, "sha512-rZjZi9oTuORmyYtTmDMTY5fMeNs/vpaU4ZcV0179QD5zL8koy7TBYgM+Ece9JuogrgOERvmZvjki7eL6ynzu0A=="],
 
     "type-is": ["type-is@2.1.0", "", { "dependencies": { "content-type": "^2.0.0", "media-typer": "^1.1.0", "mime-types": "^3.0.0" } }, "sha512-faYHw0anBbc/kWF3zFTEnxSFOAGUX9GFbOBthvDdLsIlEoWOFOtS0zgCiQYwIskL9iGXZL3kAXD8OoZ4GmMATA=="],
 
