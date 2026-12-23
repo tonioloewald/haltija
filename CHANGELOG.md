@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.13.3 (2026-12-23)
 
 ### Added
 
@@ -26,6 +26,12 @@
   empty while its text is not yet a number (`11.`, `-`), so everything before was lost. The text
   being typed is now kept for the length of the type, as the browser keeps it for a keyboard.
   Typo corrections in the humanlike mode had the same fault.
+
+### Changed
+
+- Dependency updates: tosijs-schema 1.16.0, the MCP SDK 1.32.3 (and, within range, its
+  cross-spawn and hono, clearing four advisories that could not reach haltija), CodeMirror,
+  Playwright 1.66.1, and Electron 43.10.1 for the desktop app.
 
 ## 1.13.2 (2026-11-10)
 
