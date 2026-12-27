@@ -1,6 +1,6 @@
 {
   "name": "haltija",
-  "version": "1.13.4",
+  "version": "1.14.0-beta.1",
   "description": "Browser control for AI agents - query DOM, click, type, run JS, watch mutations",
   "type": "module",
   "main": "dist/index.js",
@@ -115,6 +115,7 @@
     }
   },
   "releaseDoctor": {
+    "instructionsBudget": 78487,
     "attestedLanes": [
       "test:integration",
       "test:e2e",

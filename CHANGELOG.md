@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.13.4 (2026-12-27)
+## 1.14.0-beta.1 (2026-12-27)
 
 ### Changed — breaking for MCP clients
 
@@ -17,6 +17,8 @@
   {...}}` with `_` read as `/` (`events_watch` → `/events/watch`); `eval` is `run {"code": ...}`;
   `click`, `type`, `key`, `drag`, `wait`, `navigate` and `tabs_open` / `tabs_close` / `tabs_focus`
   also work as steps. The old names: `session_attach`, `session_read`, `session_write`, `session_detach`, `tree`, `query`, `inspect`, `inspectAll`, `find`, `form`, `click`, `type`, `key`, `drag`, `highlight`, `unhighlight`, `scroll`, `wait`, `navigate`, `refresh`, `location`, `mutations_watch`, `mutations_unwatch`, `mutations_status`, `network`, `network_watch`, `network_unwatch`, `network_stats`, `events_watch`, `events_unwatch`, `events`, `events_stats`, `console`, `eval`, `fetch`, `call`, `screenshot`, `select`, `select_start`, `select_cancel`, `select_status`, `select_result`, `select_clear`, `windows`, `map`, `tabs_open`, `tabs_close`, `tabs_focus`, `recording`, `recording_start`, `recording_stop`, `recording_generate`, `recordings`, `test_run`, `test_suite`, `test_validate`, `snapshot`, `video_start`, `video_stop`, `video_status`, `dialog_configure`, `dialog_history`, `status`, `stats`, `version`, `docs`, `api`.
+
+## 1.13.4 (2026-12-27)
 
 ### Fixed
 
