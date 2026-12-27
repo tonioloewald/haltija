@@ -1,11 +1,11 @@
 {
-  "version": "1.13.3",
+  "version": "1.13.4",
   "gzip": {
     "component.js": 76955,
     "component.esm.js": 75831,
-    "index.js": 226809,
-    "server.js": 224486,
-    "hj.js": 32595,
+    "index.js": 227705,
+    "server.js": 225382,
+    "hj.js": 32597,
     "mcp.js": 157086
   }
 }
