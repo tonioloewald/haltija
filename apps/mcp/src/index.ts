@@ -1,231 +1,183 @@
 #!/usr/bin/env node
 /**
  * Haltija MCP Server
- * 
- * Exposes Haltija browser control as MCP tools.
- * Tools are auto-generated from endpoint definitions.
- * 
+ *
+ * Two tools (virta #4229): `search` finds what haltija can do and how to call it, and `run` does it,
+ * as JavaScript in the page, a test-step script, or a call to any endpoint. It used to register one
+ * tool per endpoint, 67 definitions in the model's context on every turn before the agent did
+ * anything. A client that calls one of those old names is told the `run` call that replaces it.
+ *
+ * This server is for clients with no shell (Claude Desktop). An agent with a shell uses `hj` and the
+ * skill instead.
+ *
  * Usage:
  *   haltija-mcp                    # Connect to localhost:8700
  *   haltija-mcp --port 9000        # Connect to custom port
  *   HALTIJA_URL=http://... haltija-mcp  # Full URL override
  *   HALTIJA_TOKEN=secret haltija-mcp    # for a server started with --token
  *
- * Shipped as dist/mcp.js, one bundle with the SDK and zod inlined (`npx -p haltija haltija-mcp`).
+ * Shipped as dist/mcp.js, one bundle with the SDK inlined (`npx -p haltija haltija-mcp`).
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+// The low-level Server, not McpServer: the tools are plain JSON Schema, and an unknown tool name has
+// to reach our handler (the old names get guidance), which McpServer answers itself.
+import { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { z } from "zod"
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js"
 // Inlined by the bundle (scripts/build.ts → dist/mcp.js), so the server reports haltija's version.
 import { VERSION } from "../../../src/version"
 import { DEFAULT_HTTP_PORT } from "../../../src/ports"
 import { differsBeyondPatch } from "../../../src/semver"
+import { buildCatalog, search, formatResults, planRun, legacyGuidance, type EndpointDef, type RunArgs } from "./catalog"
 
-// Import generated endpoints JSON (built from api-schema.ts - single source of truth)
+// Generated from api-schema.ts, the single source of truth.
 import endpoints from "./endpoints.json" with { type: "json" }
 
-interface EndpointDef {
-  path: string
-  method: 'GET' | 'POST'
-  summary: string
-  description?: string
-  inputSchema?: {
-    type: "object"
-    properties?: Record<string, unknown>
-    required?: string[]
-  }
-}
+const ENDPOINTS = endpoints as EndpointDef[]
+const CATALOG = buildCatalog(ENDPOINTS)
 
-const ALL_ENDPOINTS = endpoints as EndpointDef[]
-
-function getInputSchema(ep: EndpointDef): EndpointDef['inputSchema'] {
-  return ep.inputSchema
-}
-
-// Configuration
-const DEFAULT_PORT = DEFAULT_HTTP_PORT
 const portArg = process.argv.indexOf('--port')
-const port = process.env.HALTIJA_PORT || (portArg !== -1 ? process.argv[portArg + 1] : DEFAULT_PORT)
+const port = process.env.HALTIJA_PORT || (portArg !== -1 ? process.argv[portArg + 1] : DEFAULT_HTTP_PORT)
 const baseUrl = process.env.HALTIJA_URL || `http://localhost:${port}`
 
-// Create MCP server
-const server = new McpServer({
-  name: "haltija",
-  version: VERSION,
-})
-
-// Helper to convert endpoint path to tool name
-// /events/watch -> events_watch
-function pathToToolName(path: string): string {
-  return path.slice(1).replace(/\//g, '_')
-}
+type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
+type ToolResult = { content: Content[]; isError?: boolean }
 
 // The MCP entry is version-pinned (`npx -p haltija@<version>`), so it stays put while the server is
-// upgraded, and its tool list (generated from that version's schema) quietly falls behind (#3383).
+// upgraded, and the catalog `search` reads (this version's schema) quietly falls behind (#3383).
 // Said once, in a tool result, because stderr never reaches the agent. Patch drift is normal, as for hj.
 let skewNote: string | null = null
 let skewDelivered = false
 function noteVersionSkew(serverVersion: string | null): void {
   if (skewNote || !serverVersion || !differsBeyondPatch(serverVersion, VERSION)) return
   skewNote =
-    `Note: this MCP server is haltija ${VERSION} but the haltija server is ${serverVersion}, so the ` +
-    `tool list may be missing or misdescribe endpoints. Re-run setup to update the pinned entry: ` +
+    `Note: this MCP server is haltija ${VERSION} but the haltija server is ${serverVersion}, so search ` +
+    `may miss or misdescribe endpoints. Re-run setup to update the pinned entry: ` +
     `\`npx -p haltija@${serverVersion} haltija-mcp-setup\` (Claude Code) or \`bunx haltija@${serverVersion} --setup-mcp\` (Claude Desktop), then restart the MCP client.`
 }
-function withSkewNote<T extends { content: Array<{ type: 'text'; text: string }> }>(result: T): T {
+function withSkewNote(result: ToolResult): ToolResult {
   if (!skewNote || skewDelivered) return result
   skewDelivered = true
-  return { ...result, content: [...result.content, { type: 'text' as const, text: skewNote }] }
+  return { ...result, content: [...result.content, { type: 'text', text: skewNote }] }
 }
 
-// Helper to call Haltija REST API
-async function callHaltija(endpoint: EndpointDef, args: Record<string, unknown>): Promise<unknown> {
-  const url = `${baseUrl}${endpoint.path}`
-  
-  const options: RequestInit = {
-    method: endpoint.method,
+const text = (t: string, isError = false): ToolResult => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError } : {}) })
+
+/**
+ * A result as MCP content: an image the endpoint returned (a screenshot, `/map` with `image`) goes
+ * out as an image the client can show, not as kilobytes of base64 inside JSON, and warnings go
+ * first so they aren't buried at the end of a long result.
+ */
+function toContent(result: any): Content[] {
+  const warnings = [result?.warning, result?.data?.warning, ...(Array.isArray(result?.warnings) ? result.warnings : [])].filter(
+    (w) => typeof w === 'string' && w,
+  )
+  const images: Content[] = []
+  let shown = result
+  for (const holder of [result, result?.data]) {
+    const img = holder?.image
+    const m = typeof img === 'string' ? /^data:(image\/[a-z+]+);base64,(.*)$/s.exec(img) : null
+    if (m) {
+      images.push({ type: 'image', mimeType: m[1], data: m[2] })
+      const copy = { ...holder, image: '(returned as an image)' }
+      shown = holder === result ? copy : { ...result, data: copy }
+    }
+  }
+  return [
+    ...warnings.map((w): Content => ({ type: 'text', text: `Warning: ${w}` })),
+    { type: 'text', text: JSON.stringify(shown, null, 2) },
+    ...images,
+  ]
+}
+
+async function run(args: RunArgs): Promise<ToolResult> {
+  const plan = planRun(ENDPOINTS, args)
+  if ('error' in plan) return text(plan.error, true)
+  const response = await fetch(`${baseUrl}${plan.path}`, {
+    method: plan.method,
     headers: {
       'Content-Type': 'application/json',
       // A server started with --token refuses every request without it.
       ...(process.env.HALTIJA_TOKEN ? { 'X-Haltija-Token': process.env.HALTIJA_TOKEN } : {}),
     },
-  }
-  
-  if (endpoint.method === 'POST') {
-    options.body = JSON.stringify(args)
-  }
-  
-  const response = await fetch(url, options)
+    ...(plan.method === 'POST' ? { body: JSON.stringify(plan.body ?? {}) } : {}),
+  })
   noteVersionSkew(response.headers.get('X-Haltija-Version'))
-
-  if (!response.ok) {
-    const error = await response.text()
-    throw new Error(`Haltija API error: ${response.status} - ${error}`)
-  }
-  
-  return response.json()
+  if (!response.ok) return text(`Haltija API error: ${response.status} - ${await response.text()}`, true)
+  const result = await response.json()
+  // A test run that fails, or a call that reports success: false, is an error result.
+  const failed = result?.success === false || result?.passed === false
+  return { content: toContent(result), ...(failed ? { isError: true } : {}) }
 }
 
-// Convert JSON Schema to Zod schema (simplified)
-function jsonSchemaToZod(schema: object | undefined): z.ZodObject<z.ZodRawShape> {
-  if (!schema) {
-    return z.object({})
-  }
-  
-  const s = schema as { type?: string; properties?: Record<string, unknown>; required?: string[] }
-  if (!s.properties) {
-    return z.object({})
-  }
-  
-  const shape: Record<string, z.ZodTypeAny> = {}
-  
-  for (const [key, prop] of Object.entries(s.properties)) {
-    const p = prop as { type?: string | string[]; description?: string; items?: { type?: string } }
-    let zodType: z.ZodTypeAny
-    // An optional field is typed ["string", "null"]; switching on the array matched nothing, so every
-    // optional argument reached the agent as untyped.
-    const type = Array.isArray(p.type) ? p.type.find((t) => t !== 'null') : p.type
+const TOOLS = [
+  {
+    name: 'search',
+    description:
+      'Find what haltija can do in the browser, and how to call it with `run`: endpoints (see the page, click, type, ' +
+      'screenshot, console, network, tabs, recording…), test-step actions and assertion types. Each result gives the ' +
+      '`run` arguments that do it. Search a word for what you want to do; search an exact name for its full description; ' +
+      'an empty query lists everything.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'What you want to do, or a name: "screenshot", "/tree", "wait", "exists".' },
+        limit: { type: 'number', description: 'How many results (default 5, at most 20).' },
+      },
+    },
+  },
+  {
+    name: 'run',
+    description:
+      'Do something in the browser haltija is connected to. Give exactly one of: `code`, JavaScript run in the page ' +
+      '(async works; multi-statement code needs `return`); `steps`, a test-step script run in order on the focused tab, ' +
+      'e.g. [{"action": "click", "selector": "button:text(Save)"}, {"action": "assert", "assertion": {"type": "visible", ' +
+      '"selector": ".saved"}}]; or `endpoint` with `args`, any endpoint search finds, e.g. {"endpoint": "/screenshot"} or ' +
+      '{"endpoint": "/tree", "args": {"depth": 3}}. Start with {"endpoint": "/status"} to see what is connected.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'JavaScript to run in the page.' },
+        steps: { type: 'array', items: { type: 'object' }, description: 'Test steps: {"action": ..., ...}. Search "steps" or an action name for the fields.' },
+        endpoint: { type: 'string', description: 'An endpoint path from search, e.g. "/click", "/screenshot", "/console".' },
+        args: { type: 'object', description: 'Arguments for `endpoint`.' },
+        window: { type: 'string', description: 'Target tab for `code` or `endpoint` (an id from {"endpoint": "/windows"}). Steps use a tabs-focus step.' },
+      },
+    },
+  },
+]
 
-    switch (type) {
-      case 'string':
-        zodType = z.string()
-        break
-      case 'number':
-        zodType = z.number()
-        break
-      case 'boolean':
-        zodType = z.boolean()
-        break
-      case 'array':
-        zodType = z.array(z.string()) // simplified
-        break
-      default:
-        zodType = z.any()
+const server = new Server(
+  { name: "haltija", version: VERSION },
+  {
+    capabilities: { tools: {} },
+    instructions:
+      'haltija drives a real browser tab. `search` finds what it can do; `run` does it: JavaScript in the page (code), ' +
+      'a test-step script (steps), or any endpoint (endpoint + args). Start with run {"endpoint": "/status"}.',
+  },
+)
+
+server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
+
+server.setRequestHandler(CallToolRequestSchema, async (request): Promise<ToolResult> => {
+  const { name } = request.params
+  const args = (request.params.arguments || {}) as Record<string, unknown>
+  try {
+    if (name === 'search') {
+      const query = typeof args.query === 'string' ? args.query : ''
+      const limit = Math.min(20, Math.max(1, Number(args.limit) || 5))
+      return withSkewNote(text(formatResults(search(CATALOG, query, limit), query, CATALOG)))
     }
-    
-    if (Array.isArray(p.type) && p.type.includes('null')) zodType = zodType.nullable()
-
-    if (p.description) {
-      zodType = zodType.describe(p.description)
-    }
-    
-    // Make optional unless in required array
-    if (!s.required?.includes(key)) {
-      zodType = zodType.optional()
-    }
-    
-    shape[key] = zodType
+    if (name === 'run') return withSkewNote(await run(args as RunArgs))
+    const guidance = legacyGuidance(ENDPOINTS, name, args)
+    return text(guidance ?? `No tool "${name}". haltija's tools are \`search\` and \`run\`.`, true)
+  } catch (error) {
+    return withSkewNote(text(`Error: ${error instanceof Error ? error.message : String(error)}`, true))
   }
-  
-  return z.object(shape)
-}
+})
 
-// The SDK infers the handler's argument type from the shape. For a shape built at runtime that
-// inference cannot terminate (TS2589, GitHub #47) and would buy nothing: args is a plain record
-// either way. Typing the call by hand stops tsc instantiating it.
-const registerToolWithShape = server.tool.bind(server) as unknown as (
-  name: string,
-  description: string,
-  shape: z.ZodRawShape,
-  cb: (args: Record<string, unknown>) => Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }>,
-) => void
-
-// Register each endpoint as an MCP tool
-for (const endpoint of ALL_ENDPOINTS) {
-  const toolName = pathToToolName(endpoint.path)
-  const description = endpoint.description || endpoint.summary
-  const inputSchema = getInputSchema(endpoint)
-  const schemaProps = (inputSchema as { properties?: Record<string, unknown> } | undefined)?.properties
-  
-  if (inputSchema && schemaProps && Object.keys(schemaProps).length > 0) {
-    // Tool with parameters
-    const zodSchema = jsonSchemaToZod(inputSchema)
-    
-    registerToolWithShape(
-      toolName,
-      description,
-      zodSchema.shape,
-      async (args) => {
-        try {
-          const result = await callHaltija(endpoint, args)
-          return withSkewNote({
-            content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
-          })
-        } catch (error) {
-          return withSkewNote({
-            content: [{ type: "text" as const, text: `Error: ${error instanceof Error ? error.message : String(error)}` }],
-            isError: true,
-          })
-        }
-      }
-    )
-  } else {
-    // Tool without parameters
-    server.tool(
-      toolName,
-      description,
-      async () => {
-        try {
-          const result = await callHaltija(endpoint, {})
-          return withSkewNote({
-            content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }],
-          })
-        } catch (error) {
-          return withSkewNote({
-            content: [{ type: "text" as const, text: `Error: ${error instanceof Error ? error.message : String(error)}` }],
-            isError: true,
-          })
-        }
-      }
-    )
-  }
-}
-
-// Start the server
 async function main() {
-  const transport = new StdioServerTransport()
-  await server.connect(transport)
+  await server.connect(new StdioServerTransport())
   console.error(`Haltija MCP server running, connecting to ${baseUrl}`)
 }
 

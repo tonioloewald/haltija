@@ -310,7 +310,7 @@ Same model for embedders: each project chooses a port, agents target it via `HAL
 Endpoints are defined in `api-schema.ts` using `tosijs-schema`:
 - GET on a POST endpoint returns self-documenting schema
 - POST validates body against schema before calling handler
-- Schema generates MCP tool definitions for Claude Desktop
+- Schema generates the catalog the MCP server's `search` tool reads (Claude Desktop)
 - `SCHEMA_FINGERPRINT` tracks API changes for cache invalidation
 
 ### Semantic Events
@@ -458,8 +458,19 @@ Located in `apps/desktop/`. The Electron shell:
 ## MCP Integration
 
 Source in `apps/mcp/src/`; shipped as **`dist/mcp.js`** (bin `haltija-mcp`), one bundle with the
-SDK and zod inlined. Exposes every public endpoint as an MCP tool, translating JSON-RPC to REST;
-honours `HALTIJA_URL` / `HALTIJA_PORT` / `--port` and sends `HALTIJA_TOKEN`.
+SDK and its peer zod inlined. It is for clients with no shell (Claude Desktop); an agent with a shell
+uses `hj` and the skill. Honours `HALTIJA_URL` / `HALTIJA_PORT` / `--port` and sends `HALTIJA_TOKEN`.
+- **Two tools, `search` and `run` (#4229), not one per endpoint.** Every tool definition sits in the
+  model's context on every turn, and 67 of them spent that before the agent did anything. `search`
+  reads a catalog of every endpoint, test-step action and assertion type (built from
+  `endpoints.json` and `src/test-actions.ts`, in `apps/mcp/src/catalog.ts`) and answers with the
+  `run` arguments for each. `run` takes exactly one of `code` (→ `/eval`), `steps` (→ `/test/run`) or
+  `endpoint` + `args` (any endpoint). An image a result carries goes out as an MCP image, and
+  `/screenshot` / `/map` are asked for one inline, since a client with no file access can't open the
+  path they return by default.
+- **An old tool name is answered, not run:** `click` gets the `run` call that does the same thing,
+  so the agent re-issues it and learns the surface. That is why it uses the SDK's low-level `Server`:
+  `McpServer` answers an unregistered name itself.
 - Setup: `bunx haltija --setup-mcp` (Claude Desktop) or `npx -p haltija haltija-mcp-setup` (Claude
   Code, writes `.mcp.json`). Both find the server through `bin/mcp-locate.mjs`, which writes a
   version-pinned `npx` command when the package is running from an npx/bunx cache.
