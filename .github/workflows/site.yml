@@ -1,0 +1,99 @@
+name: Site
+
+# Build the doc site (bun run site → site/, gitignored) and deploy it to GitHub Pages at
+# haltija.net (board #823). Pages must have "GitHub Actions" as its source (Settings → Pages).
+#
+# It deploys WITH THE PUBLISH FLOW (the owner, 2026-12-31): a stable GitHub release is created
+# right after the npm publish is approved, and that release deploys the site as of its tag, so
+# haltija.net describes what `npm i haltija` installs. A prerelease (beta, rc) does not deploy.
+#
+# A manual run deploys a ref you name: a release tag, or main to ship a doc fix ahead of the next
+# release. Either way it deploys only a commit whose CI passed (Unit, E2E, QA, Docs Drift), the
+# same refusal publish.yml makes before staging. A tag that was published passed it already.
+#
+# Nothing generated is committed: site/ is gitignored. Heavy media belongs on cdn.tosijs.net
+# (static-assets), referenced by URL, never in this tree.
+#
+# Action pins: by SHA, Node 24 releases. checkout and setup-bun are the pins in
+# tosijs-coding-practices/templates/publish.yml; the three Pages actions are not in that template
+# and use dramatis3d's pins (the ecosystem's one other CI-deployed site).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'What to deploy: a release tag (vX.Y.Z), or main for a doc fix ahead of a release'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # to read the commit's CI runs
+    env:
+      REF: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+          # The doc system dates each page by the last commit that touched its source.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The commit's CI passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "Deploying $REF ($sha)"
+          missing=0
+          for wf in 'Unit Tests' 'E2E (Playwright)' 'QA Tests' 'Docs Drift'; do
+            c=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$sha" --workflow "$wf" --json conclusion --jq '.[0].conclusion // "none"')
+            echo "$wf: $c"
+            [ "$c" = success ] || missing=1
+          done
+          if [ "$missing" = 1 ]; then
+            echo "::error::$REF ($sha) has no passing run of every CI workflow; nothing deployed"
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build the site
+        run: bun run site
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
