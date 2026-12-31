@@ -274,7 +274,7 @@ describe('Window Labels', () => {
       {
         id: 'win-abc123',
         url: 'http://localhost:3000/',
-        title: 'Snowfox App',
+        title: 'Example App',
         active: true,
         connectedAt: Date.now(),
         lastSeen: Date.now(),
@@ -283,7 +283,7 @@ describe('Window Labels', () => {
       {
         id: 'win-def456',
         url: 'http://localhost:3000/admin',
-        title: 'Snowfox Admin',
+        title: 'Example Admin',
         active: true,
         connectedAt: Date.now(),
         lastSeen: Date.now(),

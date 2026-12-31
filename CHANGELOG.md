@@ -431,11 +431,11 @@ From the 1.13.0 release review (`reviews/1.13.0-*.md`):
 
 ### Fixed
 
-- **`hj navigate` and `hj refresh` wait for the new page** (#54, reported by Snowfox). Both replied
+- **`hj navigate` and `hj refresh` wait for the new page** (#54, reported from a closed-source app). Both replied
   as soon as the navigation started, before the old page had unloaded. A command sent straight
   after was answered by the page being left, failed with "No browser connected" during the
-  handover, or was lost and timed out after 5 s. Snowfox saw it as a page that "stopped loading"
-  and worked around it with a 2.5 s pause.
+  handover, or was lost and timed out after 5 s. There it showed up as a page that "stopped
+  loading", worked around with a 2.5 s pause.
   - They now return once the tab is back from the new page (`data.reconnected: true`).
   - A tab keeps its identity across origins: the widget hands its window id to the next page
     through `window.name`, since the sessionStorage it normally uses is per-origin. The tab is
@@ -729,7 +729,7 @@ for mutating calls will now get a loud error instead of silently driving whichev
   The defect was two expressions of "what an Electron dist looks like", only one of them
   platform-aware. The search now finds dist *directories* and lets `binaryInDist()` — which had it
   right all along — decide the binary name, so there is one authority instead of two to drift.
-  Reported by snowfox with the diagnosis and the fix.
+  Reported from a closed-source app, with the diagnosis and the fix.
 
 ## 1.12.7
 

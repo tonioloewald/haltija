@@ -1,5 +1,5 @@
 /**
- * /navigate and /refresh wait for the NEW page (#54, reported by Snowfox).
+ * /navigate and /refresh wait for the NEW page (#54, reported from a closed-source app).
  *
  * They used to reply as soon as the navigation started. Driving 8 routes with an evaluate sent
  * straight after each navigate, the first answer came from the OLD page, or was "No browser

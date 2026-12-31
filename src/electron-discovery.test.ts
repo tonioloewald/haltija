@@ -3,7 +3,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 
 /**
- * Electron discovery must not assume macOS (#43, from snowfox).
+ * Electron discovery must not assume macOS (#43, from a closed-source app).
  *
  * `resolveElectronBinary()` searched the npx cache for `Electron.app` — a macOS bundle — behind a
  * `platform() !== 'win32'` guard. Linux took that branch and matched nothing, so a populated cache

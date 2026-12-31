@@ -648,7 +648,7 @@ function resolveElectronBinary() {
   // printed "Electron not cached" over a populated cache, and fell back to `npx --yes electron`,
   // putting an npm-registry round-trip on the browser-readiness path. On 2026-09-04 a registry
   // degradation turned that into a server that never bound its port across three CI lanes (#43,
-  // from snowfox).
+  // from a closed-source app).
   //
   // The bug was TWO expressions of "what an Electron dist looks like", only one of them
   // platform-aware — `binaryInDist()` above had it right all along. So this no longer re-derives

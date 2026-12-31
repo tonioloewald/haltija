@@ -729,10 +729,10 @@ registerHandler(api.unhighlight, async (_body, ctx) => {
  * After a navigation or reload, wait for the NEW page's widget before answering (#54).
  *
  * Both used to reply the moment the navigation was started, before the old page had unloaded, so a
- * command sent right after — Snowfox's polled `hj evaluate` — was answered by the OLD page, failed
+ * command sent right after — a closed-source app's polled `hj evaluate` — was answered by the OLD page, failed
  * with "No browser connected" in the handover gap, or went down with the old socket and timed out
  * after 5 s. Reproduced on 8 of 8 routes with an immediate evaluate and on none with a 2.5 s pause,
- * which is the workaround Snowfox had to discover. The test runner's `navigate` step always waited;
+ * which is the workaround that app had to discover. The test runner's `navigate` step always waited;
  * the endpoints did not. `wait: false` opts out; a same-document (#hash) navigation never waits.
  */
 async function withNewPage(
