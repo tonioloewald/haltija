@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`hj select` and `hj events stats` do what the help says** (virta #6249). `hj select`,
+  `hj select status` and `hj select-status` answered "Unknown command", and `hj events stats` was
+  quietly fuzzy-matched to plain `hj events`, a different endpoint, with nothing said. Both were
+  advertised by `hj help` and the quick start (`/docs`).
+  - The quick start now asks the CLI's own command list which commands exist, so it names only
+    ones that work: an endpoint with no CLI form shows its REST path, and deprecated endpoints are
+    left to the full reference (`hj api`). A test runs every command the quick start and `hj help`
+    name through the CLI's resolver.
+
 ## 1.14.0-beta.1 (2026-12-27)
 
 ### Changed — breaking for MCP clients

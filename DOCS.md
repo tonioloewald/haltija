@@ -47,8 +47,6 @@ and every node carries `colors` + a `contrastFail` verdict so it is machine-chec
 
 - `hj status` - Server status
 - `hj stats` - Efficiency and usage statistics
-- `hj version` - [Deprecated] Use /status instead
-- `hj docs` - [Deprecated] Use /api instead
 - `hj api` - Full API reference
 
 ### See the Page
@@ -94,12 +92,7 @@ and every node carries `colors` + a `contrastFail` verdict so it is machine-chec
 
 ### User Selection
 
-- `hj select [action, window]` - Interactive element selection
-- `hj select-start` - [Deprecated] Use /select with action:"start"
-- `hj select-cancel` - [Deprecated] Use /select with action:"cancel"
-- `hj select-status` - [Deprecated] Use /select with action:"status"
-- `hj select-result` - [Deprecated] Use /select with action:"result"
-- `hj select-clear` - [Deprecated] Use /select with action:"clear"
+- `POST /select [action, window]` - Interactive element selection
 
 ### Multiple Tabs
 
@@ -111,10 +104,6 @@ and every node carries `colors` + a `contrastFail` verdict so it is machine-chec
 ### Record & Replay
 
 - `hj recording [action, name, id, ...]` - Record user actions and generate tests
-- `hj recording-start [name]` - [Deprecated] Use /recording with action:"start"
-- `hj recording-stop` - [Deprecated] Use /recording with action:"stop"
-- `hj recording-generate [name, events, since, ...]` - [Deprecated] Use /recording with action:"generate"
-- `hj recordings` - [Deprecated] Use /recording with action:"list"
 
 ### Run Tests
 

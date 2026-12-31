@@ -9,6 +9,7 @@ import { writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from 'fs
 import { HJ_MARKER } from '../src/hj-install'
 import { stepActionsInline as stepActionsInlineForDocs } from '../src/test-actions'
 import { loaderSnippetHtml } from '../src/loader-snippet'
+import { cliNameForEndpoint } from '../src/cli-commands'
 import { builtinModules } from 'module'
 const BUILTIN_MODULES = new Set(builtinModules)
 
@@ -567,11 +568,12 @@ function generateDocsMd(): string {
     debug: 'Debug & Eval',
   }
 
-  // Map REST paths to hj subcommands
+  // The hj command that reaches an endpoint, asked of src/cli-commands.ts (THE list of what hj
+  // accepts). Deriving it from the path alone listed `hj select-status` (Unknown command) and
+  // `hj events-stats` (fuzzy-matched to plain `events`) — #6249. No CLI form: the REST path.
   const pathToHj = (path: string, method: string): string => {
-    // /mutations/watch -> mutations-watch, /test/run -> test-run
-    const sub = path.slice(1).replace(/\//g, '-')
-    return `hj ${sub}`
+    const name = cliNameForEndpoint(path)
+    return name ? `hj ${name}` : `${method} ${path}`
   }
 
   for (const cat of orderedCategories(categoryOrder, byCategory.keys())) {
@@ -582,6 +584,8 @@ function generateDocsMd(): string {
     lines.push('')
 
     for (const ep of eps) {
+      // Deprecated endpoints stay in API.md; the quick start shows what to use.
+      if (ep.summary.startsWith('[Deprecated]')) continue
       const hj = pathToHj(ep.path, ep.method)
       const params = getInputSchema(ep)
       const paramKeys = params && (params as any).properties ? Object.keys((params as any).properties) : []

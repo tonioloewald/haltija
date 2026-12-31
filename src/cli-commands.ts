@@ -20,11 +20,13 @@ export const ROUTED_COMMANDS = [
   'tree', 'map', 'query', 'inspect', 'inspectAll', 'styles', 'find', 'form', 'wait',
   'click', 'type', 'key', 'drag', 'scroll', 'call',
   'navigate', 'refresh', 'location',
-  'events', 'events-watch', 'events-unwatch', 'console',
+  'events', 'events-watch', 'events-unwatch', 'events-stats', 'console',
   'mutations-watch', 'mutations-unwatch', 'mutations-status',
   'eval', 'fetch',
   'screenshot', 'snapshot', 'highlight', 'unhighlight',
-  'select-start', 'select-result', 'select-cancel', 'select-clear',
+  // select-status and events-stats were mapped (COMPOUND_PATHS) but missing here, so `hj select`
+  // answered "Unknown command" and `hj events stats` fuzzy-matched to plain `events` (#6249).
+  'select-start', 'select-status', 'select-result', 'select-cancel', 'select-clear',
   'windows', 'tabs-open', 'tabs-close', 'tabs-focus',
   'video-start', 'video-stop', 'video-status',
   'network', 'network-watch', 'network-unwatch', 'network-stats',

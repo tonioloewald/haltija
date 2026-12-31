@@ -86,7 +86,7 @@ describe('docs coverage: every hj command is documented', () => {
     const exempt = new Set([
       'send', 'send-message', 'send-selection', 'send-recording',
       'version', 'api', 'docs', 'stats',
-      'select-start', 'select-cancel', 'select-clear', 'select-result',
+      'select-start', 'select-cancel', 'select-clear', 'select-result', 'select-status',
       'events-unwatch', 'mutations-unwatch', 'network-unwatch', 'network-stats',
       'events-stats', 'mutations-status', 'video-status', 'inspectAll',
       'test-validate', 'recordings', 'snapshot', 'unhighlight', 'location',
@@ -114,7 +114,7 @@ describe('docs coverage: every hj command is documented', () => {
       'network-watch', 'network-unwatch', 'network-stats',
       'video-start', 'video-stop', 'video-status',
       'recording-start', 'recording-stop', 'recording-generate',
-      'select-start', 'select-cancel', 'select-clear', 'select-result',
+      'select-start', 'select-cancel', 'select-clear', 'select-result', 'select-status',
       'send-message', 'send-selection', 'send-recording',
       'tabs-open', 'tabs-close', 'tabs-focus',
       'test-run', 'test-validate', 'test-suite',
