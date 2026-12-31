@@ -1,5 +1,7 @@
 # Haltija
 
+<!--{ "pin": "top", "headTitle": "Haltija: browser eyes and hands for AI agents" }-->
+
 **Give AI agents eyes and hands in the browser.** Make any browser tab MCP-compatible.
 
 - **See** the live DOM as a semantic tree — what's clickable, what's hidden and why, what inputs exist

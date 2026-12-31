@@ -19,21 +19,23 @@ export default defineSiteConfig({
   host: 'github-pages',
   domain: 'haltija.net',
 
-  // The how-to pages. Left out on purpose: docs/DECISIONS.md and the two roadmaps (internal
-  // records), and docs/EXECUTIVE-SUMMARY.md and docs/AGENTIC-IDE.md, which compare haltija with
-  // other tools and describe the deprioritized desktop harness: they need a fairness and
-  // accuracy pass before they are public. docs/README.md is an index; the nav replaces it.
+  // The how-to pages. Left out on purpose:
+  // - docs/DECISIONS.md and the two roadmaps: internal records.
+  // - docs/EXECUTIVE-SUMMARY.md, docs/AGENTIC-IDE.md and docs/UX-CRIMES.md: comparisons with other
+  //   tools, the deprioritized desktop harness, and a design for detection that does not exist yet
+  //   (no `--audit`). As written they would overclaim; they need an accuracy pass first.
+  // - docs/getting-started/: pages the server and the desktop app show in context ("you're running
+  //   the Haltija server"), embedded by scripts/embed-assets.ts.
+  // - docs/README.md: an index; the nav replaces it.
   docPaths: [
     'README.md',
     'DOCS.md',
     'API.md',
-    'docs/getting-started',
     'docs/agent-prompt.md',
     'docs/recipes.md',
     'docs/CI-INTEGRATION.md',
     'docs/TEST-IN-BROWSER.md',
     'docs/REST-API.md',
-    'docs/UX-CRIMES.md',
   ],
   outputDir: 'site',
   staticDirs: [],

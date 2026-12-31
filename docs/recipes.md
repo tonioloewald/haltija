@@ -1,5 +1,7 @@
 # Haltija Recipes
 
+<!--{ "order": 30, "title": "Recipes: common browser tasks for agents", "description": "Copy-paste Haltija workflows: testing a login flow, reproducing a bug, generating tests, multi-tab OAuth, waiting for dynamic content and more." }-->
+
 Common workflows with copy-paste examples.
 
 ---

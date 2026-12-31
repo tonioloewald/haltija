@@ -1,5 +1,7 @@
 # Haltija API Reference
 
+<!--{"order":70,"title":"Haltija API reference","description":"Every haltija REST endpoint with its parameters and examples, generated from the schema that validates requests: the reference for direct HTTP use."}-->
+
 > **Auto-generated from `src/api-schema.ts`** - Do not edit directly.
 
 ## Quick Start

@@ -1,5 +1,7 @@
 # Haltija Agent Quick-Start
 
+<!--{ "order": 10, "title": "Agent quick-start: a prompt for browser control", "description": "A prompt to paste into an AI agent so it can see and drive your browser with the hj CLI: the tree, ref IDs, flags and the core commands." }-->
+
 Copy this prompt to give an AI agent browser control via Haltija.
 
 ---

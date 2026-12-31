@@ -1,5 +1,7 @@
 # E2E Testing with Haltija in CI
 
+<!--{ "order": 40 }-->
+
 Run browser tests in GitHub Actions using Haltija. Your tests run against a real Electron browser — same engine your users run, no headless quirks.
 
 ## Quick Start (Using npm package)

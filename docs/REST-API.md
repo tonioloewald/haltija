@@ -1,5 +1,7 @@
 # Haltija REST API Reference
 
+<!--{ "order": 60, "title": "Haltija REST API overview" }-->
+
 > For most use cases, use the `hj` CLI instead. This document is for direct HTTP integration.
 
 The Haltija server exposes a REST API at `http://localhost:8700`. All POST endpoints accept JSON bodies and return JSON responses.

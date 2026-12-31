@@ -916,6 +916,8 @@ From original roadmap, not yet codified:
 
 export const API_MD: string = `# Haltija API Reference
 
+<!--{"order":70,"title":"Haltija API reference","description":"Every haltija REST endpoint with its parameters and examples, generated from the schema that validates requests: the reference for direct HTTP use."}-->
+
 > **Auto-generated from \`src/api-schema.ts\`** - Do not edit directly.
 
 ## Quick Start
@@ -3099,6 +3101,8 @@ Returns: total requests, failures, pending, average latency, total bytes, and a 
 `
 
 export const DOCS_MD: string = `# Haltija: Browser Control for AI Agents
+
+<!--{"order":20,"title":"The hj CLI: browser control for AI agents","description":"Every hj command an agent uses to see and drive a browser tab: status, tree, click, type, eval, events, tabs and tests, generated from the API schema."}-->
 
 > **Auto-generated from \`src/api-schema.ts\`** - Do not edit directly.
 

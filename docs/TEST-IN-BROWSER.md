@@ -1,5 +1,7 @@
 # Browser tests with the host's `expect` (`testInBrowser`)
 
+<!--{ "order": 50, "title": "Browser tests with your test runner's expect" }-->
+
 Tests whose **assertions run on the host** (an ordinary `bun:test` or vitest file, with its real
 `expect`) and whose **probes run in a real browser**. A probe is the small function you pass to
 `read()`: it is the only thing sent to the page, and everything else in the test is an ordinary

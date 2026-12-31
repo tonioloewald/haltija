@@ -1,5 +1,7 @@
 # Haltija: Browser Control for AI Agents
 
+<!--{"order":20,"title":"The hj CLI: browser control for AI agents","description":"Every hj command an agent uses to see and drive a browser tab: status, tree, click, type, eval, events, tabs and tests, generated from the API schema."}-->
+
 > **Auto-generated from `src/api-schema.ts`** - Do not edit directly.
 
 You have access to a live browser tab. Use the `hj` command to see the DOM,
