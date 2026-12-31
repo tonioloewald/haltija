@@ -12,8 +12,9 @@
  * and asks the CLI's own resolver about every name in them.
  */
 import { describe, it, expect } from 'bun:test'
-import { readFileSync } from 'fs'
+import { readFileSync, mkdtempSync } from 'fs'
 import { join } from 'path'
+import { tmpdir } from 'os'
 import { isKnownCommand } from './cli-commands'
 import { listSubcommands } from '../bin/cli-subcommand.mjs'
 
@@ -42,5 +43,18 @@ describe('the commands the docs name resolve (#6249)', () => {
     // /select has no `hj select` route of its own; the docs must not invent one.
     expect(DOCS_MD).not.toMatch(/`hj select \[/)
     expect(DOCS_MD).toMatch(/`POST \/select/)
+  })
+
+  it('a bare noun takes its default with a flag after it, as without one', () => {
+    // Port 1: nothing listens, so a command that resolved says "nothing is answering" and one
+    // that didn't says "Unknown command". No real server, registry or browser is involved.
+    const env = { ...process.env, HALTIJA_REGISTRY_DIR: mkdtempSync(join(tmpdir(), 'hj-reg-')) }
+    for (const noun of ['mutations', 'video', 'select', 'tabs']) {
+      for (const argv of [[noun], [noun, '--json']]) {
+        const r = Bun.spawnSync(['node', join(import.meta.dir, '..', 'bin', 'hj.mjs'), '--port', '1', '--no-launch', ...argv], { env })
+        const out = r.stdout.toString() + r.stderr.toString()
+        expect(`${argv.join(' ')}: ${out.includes('Unknown command')}`).toBe(`${argv.join(' ')}: false`)
+      }
+    }
   })
 })

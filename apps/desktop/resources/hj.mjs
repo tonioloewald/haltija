@@ -3126,7 +3126,7 @@ var NOUN_DEFAULTS = {
   send: "send",
   session: "session-read"
 };
-if (args.length === 1 && !isSubcommand(args[0]) && Object.hasOwn(NOUN_DEFAULTS, args[0])) {
+if ((args.length === 1 || args[1].startsWith("-")) && !isSubcommand(args[0]) && Object.hasOwn(NOUN_DEFAULTS, args[0])) {
   args[0] = NOUN_DEFAULTS[args[0]];
 }
 if ((args[0] === "session-read" || args[0] === "session" && args[1] === "read") && args.includes("--follow")) {

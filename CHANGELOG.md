@@ -12,6 +12,8 @@
     ones that work: an endpoint with no CLI form shows its REST path, and deprecated endpoints are
     left to the full reference (`hj api`). A test runs every command the quick start and `hj help`
     name through the CLI's resolver.
+  - A bare noun with a flag after it (`hj mutations --json`, `hj video --json`) answered "Unknown
+    command" while the same noun alone worked; it now takes the same default.
 
 ## 1.14.0-beta.1 (2026-12-27)
 

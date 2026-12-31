@@ -846,7 +846,9 @@ const NOUN_DEFAULTS = {
   'send': 'send',           // already a command
   'session': 'session-read',// bare `hj session` shows the mirror
 }
-if (args.length === 1 && !isSubcommand(args[0]) && Object.hasOwn(NOUN_DEFAULTS, args[0])) {
+// A flag after the noun keeps the default: `hj mutations --json` used to answer "Unknown command"
+// while `hj mutations` worked, because only a lone noun was looked up (#6249).
+if ((args.length === 1 || args[1].startsWith('-')) && !isSubcommand(args[0]) && Object.hasOwn(NOUN_DEFAULTS, args[0])) {
   args[0] = NOUN_DEFAULTS[args[0]]
 }
 
