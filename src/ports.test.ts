@@ -8,6 +8,8 @@ import {
   LEGACY_INTERNAL_PORT,
   PUBLIC_PORTS,
   INTERNAL_PORTS,
+  DOC_SITE_DEV_PORT,
+  RESERVED_INTERNAL_HTTPS_PORT,
   assertNoPortRoleConflict,
   internalPortConflict,
 } from './ports'
@@ -40,6 +42,12 @@ describe('port role assignment (#32a)', () => {
     expect(PUBLIC_PORTS).not.toContain(DEFAULT_INTERNAL_PORT)
     expect(INTERNAL_PORTS).not.toContain(DEFAULT_HTTP_PORT)
     expect(INTERNAL_PORTS).not.toContain(DEFAULT_HTTPS_PORT)
+  })
+
+  it('the doc site dev server is in neither block', () => {
+    expect(PUBLIC_PORTS).not.toContain(DOC_SITE_DEV_PORT)
+    expect(INTERNAL_PORTS).not.toContain(DOC_SITE_DEV_PORT)
+    expect(DOC_SITE_DEV_PORT).not.toBe(RESERVED_INTERNAL_HTTPS_PORT)
   })
 
   it('keeps public HTTP/HTTPS where external callers expect them', () => {

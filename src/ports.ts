@@ -48,6 +48,7 @@
  *   8701   public HTTPS       the same channel for https:// pages
  *   8710   internal HTTP      desktop chrome widget (the app inspecting itself)
  *   8711   reserved           internal HTTPS, should it ever need one
+ *   8720   doc site dev       `bun run site:dev` (tosijs-ui's dev server, not a haltija channel)
  *
  * Public and internal are a decade apart deliberately: adjacent numbers invite exactly the
  * "8701 is free, I'll take it" reasoning that created the collision. Anything new claims 87x0/87x1
@@ -77,6 +78,13 @@ export const DEFAULT_INTERNAL_PORT = 8710
 
 /** Reserved for an internal HTTPS listener. Nothing binds this today; it exists to stay unclaimed. */
 export const RESERVED_INTERNAL_HTTPS_PORT = 8711
+
+/**
+ * The doc site's dev server (`bun run site:dev`, `scripts/site.ts`): tosijs-ui's dev server
+ * serving haltija.net's pages locally over HTTPS. Not a haltija channel, so in neither list below,
+ * but in its own 87x0 group so it can never be mistaken for one.
+ */
+export const DOC_SITE_DEV_PORT = 8720
 
 /**
  * What the internal server used to default to.

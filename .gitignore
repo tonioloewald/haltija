@@ -8,6 +8,10 @@ certs/
 .mcp.json
 .zed/
 
+# The doc site (bun run site) and its dev-server TLS
+site/
+tls/
+
 # Desktop app build artifacts (binaries for standalone distribution)
 apps/desktop/resources/haltija-server-*
 apps/desktop/dist/
