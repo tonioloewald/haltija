@@ -4,6 +4,20 @@ Design records, measured decisions and release history that used to live in `TOD
 here (2026-09-26) when the backlog went onto the virta board, so they keep their reasons without
 being imported as tasks. Records, not work: nothing here is a task.
 
+## electron-builder is not a dependency (moved from CLAUDE.md, 2026-12-31)
+
+The `build:*` scripts invoke `npx --yes electron-builder@26` on demand. As a dependency it was
+pulling **271 transitive packages** into `apps/desktop` (285 → 14 without it) and supplied five of
+one week's security advisories, including a critical `tar` one, all for a capability we do not
+exercise (DMGs are no longer published). Keeping it pinned bought a recurring sweep item and
+*false* assurance: nothing tests it, so a bump was unverifiable either way. On demand, it is always
+current and costs nothing until someone actually builds.
+
+## Not applicable: "Prettier never touches markdown" (virta #2556)
+
+Haltija has no Prettier (no config, no dependency, no script), so the markdown `requirePragma`
+override has no config to live in. If Prettier is ever added, add that override with it.
+
 ## 1.12.2 — RELEASED (2026-08-11)
 
 Tagged `v1.12.2`. Lanes green at the tag: 825 unit, 123 e2e, QA fixtures (playground 26, homepage

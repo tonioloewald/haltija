@@ -428,14 +428,9 @@ Three ways Haltija runs, in priority order of where we invest:
    the one plausible reason to return is building out the coding harness for locally-hosted LLMs,
    and even that is marginal.
 
-   **`electron-builder` is therefore NOT a dependency** — the `build:*` scripts invoke
-   `npx --yes electron-builder@26` on demand. It was pulling **271 transitive packages** into
-   `apps/desktop` (285 → 14 without it) and supplied five of one week's security advisories
-   including a critical `tar` one, all for a capability we do not exercise. Keeping it pinned
-   bought a recurring sweep item and *false* assurance — nothing tests it, so a bump was
-   unverifiable either way. On demand, it is always current and costs nothing until someone
-   actually builds. The `build` config block in `apps/desktop/package.json` stays; only the
-   dependency went.
+   **`electron-builder` is therefore NOT a dependency**: the `build:*` scripts run
+   `npx --yes electron-builder@26` on demand, and the `build` block in `apps/desktop/package.json`
+   stays. Pinned, it cost recurring advisories for a capability nothing tests (`docs/DECISIONS.md`).
 
 ## Desktop App (Electron)
 
@@ -843,10 +838,6 @@ Four GitHub Actions workflows run on push/PR to main:
 - Records, not work: `docs/DECISIONS.md` (design records and release history moved out of
   `TODO.md`) and `docs/ROADMAP-HISTORY.md` (finished phases). `ROADMAP.md` keeps the
   longer-range plan and the ideas parking lot, and `docs/ROADMAP.md` is the vision doc.
-
-- Not applicable: "Prettier never touches markdown" (virta #2556) — haltija has no Prettier (no
-  config, no dependency, no script), so the markdown `requirePragma` override has no config to live in.
-  If Prettier is ever added, add that override with it.
 
 ## Related Docs
 

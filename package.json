@@ -115,7 +115,7 @@
     }
   },
   "releaseDoctor": {
-    "instructionsBudget": 78487,
+    "instructionsBudget": 78425,
     "attestedLanes": [
       "test:integration",
       "test:e2e",
