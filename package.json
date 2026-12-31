@@ -59,6 +59,7 @@
     "electron": "bun run build && rm -f apps/desktop/resources/haltija-server-* && cd apps/desktop && npx electron .",
     "electron:quick": "cd apps/desktop && npx electron .",
     "start": "bun run electron",
+    "prepare": "git config core.hooksPath .githooks",
     "test": "bun test src/",
     "test:integration": "bun scripts/integration.ts",
     "sizes:record": "bun scripts/sizes.ts --record",
@@ -115,7 +116,7 @@
     }
   },
   "releaseDoctor": {
-    "instructionsBudget": 78425,
+    "instructionsBudget": 77957,
     "attestedLanes": [
       "test:integration",
       "test:e2e",

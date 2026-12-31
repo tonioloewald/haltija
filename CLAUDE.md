@@ -607,17 +607,10 @@ live browser:
     downstream use — widget injection, `/status`, content tabs — follows the ephemeral instance.
     `ensureServer` short-circuits to `startEmbeddedServer` for private (never adopts/kills a shared
     server); the launcher stops pinning `DEV_CHANNEL_PORT`. The shared channel — 8700/8701's
-    *server lifecycle and the registry* — is untouched (verified). One rough edge remains: the
-    desktop app's default content tab still *loads* `http://localhost:8700` (`index.html`'s
-    hardcoded address-bar default), so a private app opens a tab **showing** the shared server's
-    page — a harmless GET (the app injects its own widget at the ephemeral port; the shared
-    channel isn't driven), but it pollutes the private window list. **FIXED in 1.11.x** — and the
-    original framing understated it: the renderer read `process.env`, which private mode never
-    updated, so a private app's chrome widget connected to the **shared internal server** and its first tab to
-    the shared 8700. That is a client connection to another project's server, not "a harmless GET".
-    The narrow claim that 8700/8701's *server lifecycle and registry* stay untouched does survive.
-    main.js now publishes the resolved addresses into `process.env` before any window exists, and
-    refuses to fall back to the shared internal port when the internal server doesn't report.
+    *server lifecycle and the registry* — is untouched (verified). main.js publishes the resolved
+    addresses into `process.env` before any window exists, and refuses to fall back to the shared
+    internal port when the internal server doesn't report (the 1.11.x leak this closed:
+    `docs/DECISIONS.md`).
   - **Teardown is part of the isolation (issue #7).** A private Electron must not outlive its run.
     Three cooperating rules: (1) a private run **never requests the single-instance lock** — so an
     orphan can't block the next run and concurrent private runs don't collide (`gotTheLock =
@@ -835,6 +828,9 @@ Four GitHub Actions workflows run on push/PR to main:
   to it, and must stay free of list items (the importer would read each one as a task). See
   `AGENTS.md` for the session-completion workflow (the "landing the plane" steps culminating in
   `git push`).
+- Name a virta card to a person as [#n](https://virta.tosijs.net/?n); commit subjects keep (board #n).
+- **A pre-commit hook runs `bun run test` and `bun run typecheck`** (`.githooks/pre-commit`, installed
+  by `prepare`). When it refuses a commit, fix what fails: `--no-verify` is never the fix.
 - Records, not work: `docs/DECISIONS.md` (design records and release history moved out of
   `TODO.md`) and `docs/ROADMAP-HISTORY.md` (finished phases). `ROADMAP.md` keeps the
   longer-range plan and the ideas parking lot, and `docs/ROADMAP.md` is the vision doc.

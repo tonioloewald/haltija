@@ -4,6 +4,19 @@ Design records, measured decisions and release history that used to live in `TOD
 here (2026-09-26) when the backlog went onto the virta board, so they keep their reasons without
 being imported as tasks. Records, not work: nothing here is a task.
 
+## A private desktop app leaked onto the shared server (fixed 1.11.x; moved from CLAUDE.md)
+
+`--private --app` was first described as having "one rough edge": the desktop app's default content
+tab still *loaded* `http://localhost:8700` (`index.html`'s hardcoded address-bar default), so a
+private app opened a tab **showing** the shared server's page, called a harmless GET that only
+polluted the private window list. That framing understated it. The renderer read `process.env`,
+which private mode never updated, so a private app's chrome widget connected to the **shared
+internal server** and its first tab to the shared 8700: a client connection to another project's
+server, not "a harmless GET". The narrow claim that 8700/8701's *server lifecycle and registry*
+stay untouched did survive. The fix: main.js publishes the resolved addresses into `process.env`
+before any window exists, and refuses to fall back to the shared internal port when the internal
+server doesn't report.
+
 ## electron-builder is not a dependency (moved from CLAUDE.md, 2026-12-31)
 
 The `build:*` scripts invoke `npx --yes electron-builder@26` on demand. As a dependency it was
