@@ -102,7 +102,7 @@
     "happy-dom": "^21.0.4",
     "marked": "^18.4.5",
     "tosijs-floorplan": "^0.7.0",
-    "tosijs-ui": "^1.22.0",
+    "tosijs-ui": "^1.22.7",
     "typescript": "^5.9.3",
     "zod": "^4.6.7"
   },
