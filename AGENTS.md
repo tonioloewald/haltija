@@ -31,14 +31,15 @@ The canonical process is
 3. Release commit → `bun run build` → `bun ../tosijs-coding-practices/tools/attest.ts` on the
    clean tree → commit **only** `release-attestation.json` → annotated tag on that commit →
    push the commits **and** the tag.
-4. `gh workflow run publish.yml -f tag=vX.Y.Z`. It stages; Tonio approves on npmjs.com (Staged
-   Packages). A green run is the "published and verified" statement; don't poll npm yourself.
-5. `gh release create` (`--prerelease` for a beta), and **update haltija's row in the shared
-   scoreboard** (README of `tosijs-coding-practices`).
+4. `gh workflow run publish.yml -f tag=vX.Y.Z`. It stages; Tonio approves on npmjs.com. A green
+   run means published and verified; one approved after its 60-minute wait ends red, so rerun it
+   with `-f verify_only=true`. Never poll npm.
+5. `gh release create` (`--prerelease` for a beta; a stable release deploys haltija.net through
+   `site.yml`; check that run), and **update haltija's row in the shared scoreboard** (README
+   of `tosijs-coding-practices`).
 
-That last step is not optional and is the one an earlier summary here used to drop: a restated
-sequence silently overrides the canonical one, and haltija's row sat **fifteen tags stale** (1.5.2
-while HEAD was 1.11.3). Treat this list as a *delta*, not a replacement.
+That last step is not optional: a restated sequence silently overrides the canonical one, and
+haltija's row once sat **fifteen tags stale**. Treat this list as a *delta*, not a replacement.
 
 Then confirm the CI runs the push triggered are green (`gh run list -L 3`). A push that goes red is
 not landed; nobody else is watching.
@@ -49,7 +50,7 @@ gate). Patch releases don't require it.
 Haltija-specific notes not worth upstreaming:
 
 - **Betas**: the dist-tag comes from the version (`-beta.N` → `beta`), and the workflow refuses to
-  let a prerelease become `latest`. `gh release create` still needs `--prerelease` by hand.
+  let a prerelease become `latest`.
 - The **annotated tag message doubles as the release-note seed** — write it as prose you'd be
   happy to publish, then expand it into `gh release create --notes-file`.
 - **Commit body** for a release: one bullet per meaningful commit since the last one.
